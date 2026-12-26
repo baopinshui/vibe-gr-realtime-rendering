@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>非 2π 柱 · 空间测地线</title>
+<style>
+:root{color-scheme:dark;--cyan:#56ffff;--line:#ffffff26;--muted:#b9b9b9;--ink:#f4f4f4;--panel:rgba(12,15,15,.95);--side:356px;--mono:Consolas,"Microsoft YaHei UI",monospace}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#070808;color:var(--ink);font:13px/1.5 "Microsoft YaHei UI",sans-serif;user-select:none}
+/* Center the undistorted full-size canvas and its reticle below the toolbar. */
+#room,#crosshair{position:absolute;grid-area:2/1/-1/-1;top:50%}
+#room{left:0;width:100%;height:100vh;height:100dvh;transform:translateY(-50%);outline:none;touch-action:none;cursor:grab}
+#room:active{cursor:grabbing}
+button,input,select{min-width:0;max-width:100%;color:inherit;background:#ffffff09;border:1px solid #ffffff30;border-radius:2px;padding:5px 8px;font:inherit;line-height:1.45;accent-color:var(--cyan)}
+button,select,input[type=range],summary,label:has(input[type=checkbox]){cursor:pointer}
+button{white-space:normal}
+button:hover:not(:disabled),select:hover,summary:hover{color:var(--cyan);border-color:#00ffff91;background:#00ffff0e}
+button.active,button[aria-pressed=true]{color:var(--cyan);border-color:#00ffff88;background:#00ffff15}
+button:disabled,input:disabled,select:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus,select:focus{outline:1px solid var(--cyan);outline-offset:1px}
+input{user-select:text;font-family:var(--mono);background:#0006;font-variant-numeric:tabular-nums}
+input[type=number]{text-align:right;width:104px;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{appearance:none}
+input[type=checkbox]{margin:0 5px 0 0;vertical-align:-2px}
+input[type=range]{appearance:none;height:20px;padding:0;margin:0;flex:1;min-width:60px;border:none;background:none}
+input[type=range]::-webkit-slider-runnable-track{background:#626969;height:2px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:6px;height:14px;margin-top:-6px;background:var(--cyan)}
+select{background:#171a1a}option{background:#181818;color:#fff}
+pre{width:100%;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 var(--mono)}
+summary{font-weight:500;list-style:none}
+summary:before{display:inline-block;content:"+";width:18px;color:var(--cyan);font:14px var(--mono)}
+details[open]>summary:before{content:"−"}
+details{margin-top:8px}
+output,kbd{font:12px var(--mono);color:var(--cyan)}
+kbd{margin-left:4px}
+h2,.hudLabel,#eyebrow{font-weight:500;color:#c2cccc;letter-spacing:.08em}
+h2{font-size:13px;margin:0}
+h2:before,#quickView>summary:before{content:"//";font:bold italic 14px var(--mono);color:var(--cyan);margin-right:6px}
+.hint,.modeNote,.formula{font-size:12px;color:var(--muted);margin-top:7px;overflow-wrap:anywhere;white-space:pre-wrap}
+.formula{font-family:var(--mono)}
+.hint:empty{display:none}
+.wide{width:100%}
+.row,.buttonRow,.segmented{display:flex;gap:7px;align-items:center;justify-content:space-between;min-width:0;margin-top:8px}
+.row>label,.row>span{flex-shrink:0}
+.segmented,.buttonRow{align-items:stretch}
+.segmented button,.buttonRow button{flex:1;padding-inline:4px}
+.segmented{gap:2px}.row>.segmented{margin:0;flex:0 1 60%}
+.row>select{max-width:66%}
+body{position:relative;display:grid;grid-template-columns:minmax(0,1fr) min(var(--side),100%);grid-template-rows:auto minmax(0,1fr) auto}
+#topbar,#hud,#panel,#footer,#toast{z-index:3;background:var(--panel)}
+#hud,#toast{position:absolute;border:1px solid var(--line)}
+#topbar{grid-area:1/1/2/-1;background:#0c0f0f;min-height:58px;display:flex;align-items:center;gap:10px;padding:8px 14px;border-left:3px solid var(--cyan);border-bottom:1px solid var(--line)}
+#identity{margin-right:10px}
+#eyebrow{color:var(--cyan);font:italic bold 12px var(--mono);letter-spacing:.09em}
+#title{font-size:14px;letter-spacing:.16em;font-weight:600}
+.preset,#transport,#liveBadge{display:flex;align-items:center;gap:9px}
+.preset{margin-right:5px}
+#scenePreset{width:170px}
+#transport{margin-left:auto}
+#liveBadge{margin-left:8px;font-size:12px;color:#ccc}
+#liveDot{width:6px;height:6px;background:var(--cyan)}
+#panel{grid-area:2/2;min-width:0;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-color:#666 transparent;scrollbar-width:thin}
+#quickView{margin:0;position:relative;flex:none}
+#quickView>summary{padding:12px 14px;color:#eff;font-size:14px;letter-spacing:.12em}
+#quickView>summary:after{content:"＋";position:absolute;right:14px;color:var(--cyan)}
+#quickView[open]>summary:after{content:"－"}
+.quickBody{padding:0 14px 12px}
+#markers{margin:0;justify-content:flex-start;gap:18px}
+#markers>span{margin-right:auto;color:#ccc}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr) 34px;border-block:1px solid var(--line);background:#171a1a;position:sticky;top:0;z-index:2}
+#tabs button{padding:9px 0;border:none;border-bottom:2px solid transparent;color:#ccc;border-radius:0;background:none}
+#tabs button[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan);background:#00ffff0c}
+#pages{padding:12px 14px 18px;min-height:206px;overflow:auto;scrollbar-color:#566 transparent;scrollbar-width:thin;flex:1}
+.section+.section{padding-top:9px;margin-top:10px;border-top:1px solid var(--line)}
+#scene{display:flex;flex-direction:column}
+#dimensions{display:grid;grid-template-columns:1fr 1.13fr 1.13fr;gap:6px;margin-top:7px;align-items:center}
+#dimensions span{font-size:12px;color:#ccc}
+#dimensions b{color:var(--cyan);text-align:center;font:13px var(--mono)}
+#dimensions i{font:italic 17px Georgia;display:inline-block;width:17px;color:#fff}
+#fovValue,#powerValue{width:68px}
+#help .controls{display:grid;grid-template-columns:36% 1fr;gap:8px;font-size:12px;margin-top:10px}
+#help .key{margin-right:5px;color:var(--cyan)}
+#help p{color:#ccc;user-select:text}
+#hud,#footer{display:flex;align-items:center}
+#hud{left:0;bottom:0;gap:18px;padding:8px 14px;max-width:calc(100% - var(--side));pointer-events:none;background:#080808db;border-left:2px solid #00aaaa;border-bottom:0}
+#hud>div+div{border-left:1px solid var(--line);padding-left:16px}
+.hudLabel{font-size:11px}.hudValue{font:15px/1.5 var(--mono)}.hudSmall{color:#bbb;font:11px var(--mono)}
+#hudFps{color:var(--cyan)}
+#footer{grid-area:3/2;border-left:1px solid var(--line);border-top:1px solid var(--line);gap:6px;padding:6px 14px}
+#footer button{flex:1;font-size:12px}
+#crosshair{left:50%;width:0;height:0;pointer-events:none;z-index:1}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#ffffffad}
+#crosshair:before{top:0;left:-6px;width:13px;height:1px}
+#crosshair:after{top:-6px;left:0;width:1px;height:13px}
+#toast{left:50%;transform:translateX(-50%);top:100px;max-width:70vw;pointer-events:none;padding:10px 16px;border-left:2px solid var(--cyan);opacity:0;z-index:7}
+[hidden],.hidePanels :is(#topbar,#panel,#footer),.hideAll :is(#topbar,#panel,#hud,#crosshair,#footer){display:none!important}
+@media(max-width:1030px){:root{--side:332px}#liveBadge,#topbar kbd,.optionalHud{display:none}#topbar{gap:5px;padding:8px}#scenePreset{width:144px}}
+@media(max-width:800px){#topbar{flex-wrap:wrap}#identity,#hud{display:none}#transport{margin-left:0}#topbar button,#topbar select{font-size:12px}#scenePreset{width:126px}.preset{gap:0;margin:0;font-size:0}}
+#language{color:var(--cyan);flex:none;min-width:90px}
+#identity,#topbar button,#transport{white-space:nowrap}
+#topbar{flex-wrap:wrap}
+#liveBadge{min-width:0;overflow:hidden}
+#liveText{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+html:lang(en) #scenePreset{width:192px}
+html:lang(en) #panel{line-height:1.42}
+html:lang(en) #dimensions{grid-template-columns:1.2fr 1fr 1fr}
+html:lang(en) .row>label,html:lang(en) .row>span{flex-shrink:1}
+html:lang(en) #markers{gap:9px}
+html:lang(en) #hud{max-width:calc(100vw - var(--side));overflow:auto}
+@media(max-width:1270px){#liveBadge{display:none}}
+@media(max-width:1040px){#identity,#topbar kbd{display:none}}
+@media(max-width:850px){#topbar{gap:5px;padding:7px}#topbar button,#topbar select{font-size:12px}#language{margin-left:auto}}
+
+#powerValue,#fovValue{flex:0 0 68px}
+input[type=range]::-moz-range-track{height:2px;background:#626969}
+input[type=range]::-moz-range-thumb{width:6px;height:14px;background:var(--cyan);border:none;border-radius:0}
+#markers{flex-wrap:wrap;row-gap:5px}
+#markers label{white-space:nowrap}
+#markers kbd{margin-left:3px}
+#markers input{cursor:pointer}
+#modeDesc{min-height:18px}
+#quickView .section+.section>.row:first-child{margin-top:0}
+#pages .section:last-child>p:last-child{margin-bottom:0}
+#scene .section>p{margin-bottom:0}
+#scene .section+.section{padding-top:8px;margin-top:9px}
+#help .controls>span:nth-child(odd){white-space:nowrap}
+#tabs{flex:none}
+#pages{overscroll-behavior:contain}
+#dimensions{font-variant-numeric:tabular-nums}
+#dimensions output{padding:5px 8px;border:1px solid #ffffff26;text-align:right;background:#0006;border-radius:2px;font-size:13px;color:var(--ink)}
+#layers{width:100%;border-spacing:0;margin-top:5px;text-align:left;font-size:12px;font-variant-numeric:tabular-nums}
+#layers td,#layers th{padding:3px 0}
+#layers th{font-weight:400;color:var(--muted)}
+#layers td:not(:first-child){font-family:var(--mono)}
+#layers :is(th,td):last-child{text-align:right}
+#layers td:last-child{color:var(--cyan)}
+#layers tr[aria-current=true] td:first-child{color:var(--cyan)}
+#pages .formula{line-height:1.75}
+#pages p{margin:7px 0;font-size:12px;line-height:1.7;color:var(--muted);user-select:text}
+#basis{width:100%;font:12px/1.8 var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+#basis th{font-weight:400;color:var(--cyan)}
+#basis th:first-child{text-align:left}
+#observe output,#basis,#dimensions output{user-select:text}
+#save{margin-top:10px}
+#fail{position:absolute;inset:12%;width:auto;overflow:auto;white-space:pre-wrap;padding:22px;background:#111515;border-left:2px solid var(--cyan);color:#fed7b7;user-select:text;z-index:9}
+#show{display:none;position:absolute;right:10px;bottom:10px;background:var(--panel);z-index:4}
+@media(max-width:850px){#language{min-width:76px}#topbar .preset select{font-size:12px}#markers{gap:8px}}
+@media(max-width:610px),(pointer:coarse){
+ .hidePanels #show,.hideAll #show{display:block}
+}
+@media(max-width:610px){
+ #topbar{min-height:0;gap:6px}
+ #topbar .preset{flex:1 1 115px}
+ #transport{flex:1}
+ #transport button{flex:1}
+ #topbar #scenePreset{width:100%;min-width:84px}
+ #transport{gap:6px}
+ #transport kbd,#markers>span{display:none}
+ #panel,#footer{grid-column:1/-1;width:100%;max-width:var(--side);justify-self:end}
+ #quickView .row{flex-wrap:wrap}
+ #markers{justify-content:space-between}
+}
+</style>
+</head><body>
+<canvas id="room" tabindex="0" aria-label="空间测地线视图" data-en-label="Spatial geodesic view"></canvas>
+<header id="topbar">
+ <div id="identity"><div id="eyebrow">SPATIAL GEODESICS</div><div id="title" data-en="Non-2π column">非 2π 柱</div></div>
+ <label class="preset"><span data-en="Preset">预设</span>
+  <select id="scenePreset" aria-label="视点预设" data-en-label="View preset">
+   <option value="0" data-en="Default">默认</option>
+   <option value="1" data-en="Floor · 720°">俯看地面 · 720°</option>
+   <option value="2" data-en="Ceiling · 360°">仰看顶面 · 360°</option>
+   <option value="3" data-en="Above the column">越过柱顶</option>
+   <option value="4" data-en="Along the wall">沿墙观察</option>
+  </select>
+ </label>
+ <button id="home"><span data-en="Reset camera">相机复位</span> <kbd>Home</kbd></button>
+ <button id="reset" data-en="Reset scene">重置场景</button>
+ <div id="transport">
+  <button id="pause">暂停</button>
+  <button id="brake"><span data-en="Stop here">就地停止</span> <kbd>X</kbd></button>
+ </div>
+ <div id="liveBadge"><i id="liveDot"></i><span id="liveText"></span></div>
+ <select id="language" aria-label="语言" data-en-label="Language"><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
+</header>
+<aside id="panel">
+ <details id="quickView" open>
+  <summary data-en="Quick settings">常用</summary>
+  <div class="quickBody">
+   <div class="row" id="markers">
+    <span data-en="Show">显示</span>
+    <label><input id="pillar" type="checkbox" checked><span data-en="Column">中心柱</span><kbd>C</kbd></label>
+    <label><input id="labels" type="checkbox" checked><span data-en="Angles">角度标记</span></label>
+    <label><input id="aim" type="checkbox" checked><span data-en="Reticle">准星</span></label>
+   </div>
+   <div class="section">
+    <div class="segmented"><button id="still" class="active" aria-pressed="true" data-en="Static">静态切换</button><button id="fly" aria-pressed="false" data-en="Free flight">自由飞行</button></div>
+    <div class="modeNote" id="modeDesc"></div>
+   </div>
+   <div class="section">
+    <div class="row"><label for="fov" id="fovLabel" data-en="Horizontal FOV / °">水平视场 / °</label><input type="range" id="fov" min="45" max="165" step=".1" value="118"><input type="number" aria-labelledby="fovLabel" id="fovValue" min="45" max="165" step=".1" value="118"></div>
+    <div class="row"><label for="power" id="powerLabel">移动速度 / (m/s)</label><input type="range" id="power" min="1" max="150" step="1"><input aria-labelledby="powerLabel" id="powerValue" type="number" min=".1" max="15" step=".1"></div>
+   </div>
+   <div class="buttonRow">
+    <button data-view="1"><span data-en="Floor">俯看地面</span> <kbd>2</kbd></button><button data-view="2"><span data-en="Ceiling">仰看顶面</span> <kbd>3</kbd></button>
+   </div>
+   <div class="buttonRow">
+    <button data-view="3"><span data-en="Above the column">越过柱顶</span> <kbd>4</kbd></button><button data-view="4"><span data-en="Along the wall">沿墙观察</span> <kbd>5</kbd></button>
+   </div>
+  </div>
+ </details>
+ <nav id="tabs" aria-label="设置分类" data-en-label="Settings">
+  <button data-page="scene" aria-pressed="true" data-en="Scene">场景</button>
+  <button data-page="observe" aria-pressed="false" data-en="Observer">观测</button>
+  <button data-page="image" aria-pressed="false" data-en="Image">图像</button>
+  <button data-page="output" aria-pressed="false" data-en="Output">输出</button>
+  <button data-page="help" aria-pressed="false" aria-label="帮助" data-en-label="Help">?</button>
+ </nav>
+ <div id="pages">
+  <section id="scene">
+   <div class="section">
+    <h2 data-en="Cylinder geometry">圆柱几何</h2>
+    <div id="dimensions">
+     <span data-en="Size / m">尺寸 / m</span><b data-en="Room">房间</b><b data-en="Column">中心柱</b>
+     <span><i>R</i> <span data-en="Radius">半径</span></span><output>9</output><output>1</output>
+     <span><i>h</i> <span data-en="Height">高度</span></span><output>20</output><output>10</output>
+    </div>
+    <p data-en="Radii are measured along radial geodesics.">半径按径向测地距离计。</p>
+   </div>
+   <div class="section">
+    <h2 data-en="Outside the column">柱外空间</h2>
+    <table id="layers">
+     <thead><tr><th data-en="Region">区域</th><th data-en="Height / m">高度 / m</th><th data-en="Total angle">展开角</th></tr></thead>
+     <tbody>
+      <tr><td data-en="Lower flat">下平直区</td><td>0 – 8</td><td>720°</td></tr>
+      <tr><td data-en="Transition">过渡区</td><td>8 – 12</td><td>720° → 360°</td></tr>
+      <tr><td data-en="Upper flat">上平直区</td><td>12 – 20</td><td>360°</td></tr>
+     </tbody>
+    </table>
+    <p data-en="Hide the column with C to move through the core. The curvature stays the same.">按 C 隐藏中心柱后，相机可穿过中心，空间曲率保持不变。</p>
+   </div>
+   <div class="section">
+    <h2 data-en="Sector angles">扇区角度</h2>
+    <div class="row"><span data-en="Floor and lower wall">地面与下半墙</span><output>8 × 90°</output></div>
+    <div class="row"><span data-en="Ceiling and upper wall">顶面与上半墙</span><output>8 × 45°</output></div>
+   </div>
+  </section>
+  <section id="observe" hidden>
+   <div class="section">
+    <h2 data-en="Camera position">相机位置</h2>
+    <div class="row"><span data-en="Radius r">径向距离 r</span><output id="readR"></output></div>
+    <div class="row"><span data-en="Height z">高度 z</span><output id="readZ"></output></div>
+    <div class="row"><span data-en="Floor / ceiling angle">地面 / 顶面方位</span><output id="readAngles"></output></div>
+    <div class="row"><span data-en="Speed">飞行速度</span><output id="readSpeed"></output></div>
+   </div>
+   <div class="section">
+    <h2 data-en="Local camera frame">相机局部标架</h2>
+    <table id="basis"><thead><tr><th data-en="Axis">方向</th><th>x</th><th>y</th><th>z</th></tr></thead>
+     <tbody>
+      <tr><th data-en="Right">右</th><td></td><td></td><td></td></tr>
+      <tr><th data-en="Up">上</th><td></td><td></td><td></td></tr>
+      <tr><th data-en="Forward">前</th><td></td><td></td><td></td></tr>
+     </tbody>
+    </table>
+    <div class="row"><span data-en="Orthonormality error">正交归一误差</span><output id="readError"></output></div>
+    <p data-en="Camera axes are parallel transported along the path. Turning the camera keeps the inertial velocity vector unchanged.">相机的三根正交轴沿运动路径平行输运。自由飞行中转头不改变速度向量。</p>
+   </div>
+  </section>
+  <section id="image" hidden>
+   <div class="section">
+    <h2 data-en="Real-time rendering">实时渲染</h2>
+    <div class="row"><label for="scale" data-en="Render scale">输出比例</label>
+     <select id="scale"><option value="auto" data-en="Auto">自动</option><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
+    </div>
+    <div class="row"><label for="quality" data-en="Step size">积分步长</label>
+     <select id="quality"><option value="1.45" data-en="Fast">快速</option><option value="1" selected data-en="Standard">标准</option><option value=".55" data-en="Fine">精细</option><option value=".32" data-en="High precision">高精度</option></select>
+    </div>
+    <div class="row"><span data-en="Resolution">渲染分辨率</span><output id="readRes"></output></div>
+    <p data-en="Auto reduces resolution during motion. The step size only affects geodesic integration in the transition region.">自动模式在移动时降低渲染分辨率。积分步长仅影响过渡区内的测地线推进。</p>
+   </div>
+  </section>
+  <section id="output" hidden>
+   <h2 data-en="Still image">导出静帧</h2>
+   <div class="row"><span data-en="Image size">图像尺寸</span><output id="saveRes"></output></div>
+   <button id="save" class="wide" data-en="Save current view as PNG">保存当前画面 · PNG</button>
+   <p data-en="Saves the rendered scene without controls, readouts or reticle.">按当前渲染分辨率保存场景，不含界面、读数和准星。</p>
+  </section>
+  <section id="help" hidden>
+   <div class="section"><h2 data-en="Shortcuts">快捷键</h2>
+    <div class="controls">
+     <span data-en="Drag">左键拖动</span><span data-en="Turn and tilt">转向 / 俯仰</span>
+     <span><b class="key">W S</b> / <b class="key">A D</b></span><span data-en="Forward, back / left, right">前后 / 左右</span>
+     <span><b class="key">R F</b> / <b class="key">Q E</b></span><span data-en="Up, down / roll">升降 / 滚转</span>
+     <span data-en="Wheel">滚轮</span><span data-en="Speed / acceleration">调速度 / 加速度</span>
+     <span><b class="key">V</b> / <b class="key">X</b></span><span data-en="Switch mode / brake">切换相机模式 / 就地停止</span>
+     <span><b class="key">C</b> / <b class="key">H</b></span><span data-en="Column / cycle UI">显示中心柱 / 分级隐藏界面</span>
+     <span><b class="key">1 – 5</b></span><span data-en="Select a view">切换视点</span>
+     <span><b class="key">Home</b></span><span data-en="Reset camera">相机复位</span>
+     <span><b class="key" data-en="Space">空格</b></span><span data-en="Pause / resume">暂停 / 继续</span>
+    </div>
+   </div>
+   <div class="section"><h2 data-en="Model">模型</h2>
+    <details><summary data-en="Spatial metric">空间度规</summary>
+     <div class="formula">dℓ² = dr² + F² dφ² + dz²
+φ ∈ [0, 2π)　　u = √q
+r ≤ 1　F = sinh(ur) / u
+r ≥ 1　F = sinh(u) / u + (r−1)cosh(u)</div>
+     <p data-en="Lengths use the column radius as unit. Each central disk has constant Gaussian curvature −q. Between 8 m and 12 m, q decreases from arcosh²(2) to 0 along a quintic profile. Above it, F = r. The first derivatives agree at the rim.">以柱半径为长度单位。每层中心圆盘的高斯曲率为 −q。在 8–12 m 之间，q 由 arcosh²(2) 按五次多项式降到 0。上方取平直极限 F = r。圆盘和外圈的一阶导数在接缝处匹配。</p>
+    </details>
+    <p data-en="The camera stops 2.5 cm from solid surfaces. Restoring the column from inside moves the camera to the nearest clear point.">镜头在距实体表面 2.5 cm 处停止。若在柱内重新显示柱子，相机会移至最近的柱外位置。</p>
+   </div>
+  </section>
+ </div>
+</aside>
+<div id="hud">
+ <div><div class="hudLabel" data-en="Camera position">相机位置</div><div id="hudPos" class="hudValue"></div><div id="hudAngle" class="hudSmall"></div></div>
+ <div><div class="hudLabel" data-en="Observer">局部观者</div><div id="hudVelocity" class="hudValue"></div><div id="hudMode" class="hudSmall"></div></div>
+ <div class="optionalHud"><div class="hudLabel" data-en="Frame error">标架误差</div><div id="hudFrame" class="hudValue"></div><div id="hudRegion" class="hudSmall"></div></div>
+ <div class="optionalHud"><div class="hudLabel" data-en="Rendering">渲染</div><div id="hudFps" class="hudValue">— fps</div><div id="hudRes" class="hudSmall"></div></div>
+</div>
+<footer id="footer"><button id="full" data-en="Fullscreen">全屏</button><button id="hide" data-en="Hide · H">隐藏 · H</button></footer>
+<button id="show" data-en="Show panel">显示面板</button>
+<div id="crosshair"></div><div id="toast" role="status"></div>
+<pre id="fail" hidden></pre>
+<script id="ray" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+uniform vec2 size;
+uniform float focal, quality;
+uniform vec3 eye;
+uniform mat3 basis;
+uniform sampler2D letters;
+uniform bool labels, pillar;
+out vec4 color;
+const float PI=3.141592653589793, TAU=2.*PI, ROOM=9., H=20.;
+const float MID=H*.5, LOWER=8., UPPER=H-LOWER;
+const float Q=1.734378102272636, OFFSET=.3424046388979747;
+const int FLOOR=1, TOP=2, WALL=3, SIDE=4, LID=5;
+vec2 J(vec2 p){return vec2(-p.y,p.x);}
+float det2(vec2 a,vec2 b){return dot(J(a),b);}
+struct State { vec3 p; vec3 v; }; // v in a regular, orthonormal frame
+struct Hit { vec3 p; vec3 v; int id; };
+
+// Units: core geodesic radius b = 1. F = r S(q r^2) in the core,
+// F = S(q)+(r-1) C(q) outside. S(x)=sinh(sqrt x)/sqrt x, C=cosh(sqrt x).
+// Compute (S-1)/x, (C-1)/x and S' directly, including their analytic limits.
+// Truncation on 0..acosh(2)^2 is below the rounding error of highp float.
+vec3 functions(float x){
+ float T=1./6.+x*(1./120.+x*(1./5040.+x*(1./362880.+x*(1./39916800.+x/6227020800.))));
+ float U=.5+x*(1./24.+x*(1./720.+x*(1./40320.+x*(1./3628800.+x/479001600.))));
+ float D=1./6.+x*(1./60.+x*(1./1680.+x*(1./90720.+x*(1./7983360.+x/1037836800.))));
+ return vec3(T,U,D);
+}
+// Quintic height profile with constant continuation in both flat zones.
+vec2 profile(float z){
+ float t=clamp((UPPER-z)/(UPPER-LOWER),0.,1.), w=t*(1.-t);
+ return Q*vec2(t*t*t*(10.+t*(-15.+6.*t)),-30.*w*w/(UPPER-LOWER));
+}
+// Rotation of the polar tetrad by phi removes the axis singularity.
+// L=F*v_phi=(F/r) det(p.xy,v.xy) is conserved. No division by r inside.
+// With m=1 (core) or r (outside), x=q min(r^2,1), F/r=1+x B.
+vec4 connection(vec3 p,bool core){
+ vec2 q=profile(p.z);
+ float rr=dot(p.xy,p.xy);
+ float im=core ? 1. : inversesqrt(rr);
+ float x=q.x*(core?rr:1.);
+ vec3 t=functions(x);
+ float B=mix(t.y,t.x,im);
+ float G=1.+x*B, f=im/G;
+ float Z=mix(.5*(1.+x*t.x),t.z,im);
+ return vec4(f*f*vec3(-q.x*B,q.x*t.y,q.y*Z),G);
+}
+State rhs(State a,float L,bool core){
+ vec3 k=L*connection(a.p,core).xyz;
+ vec2 j=J(a.p.xy);
+ return State(a.v+vec3(k.x*j,0.),vec3(-k.y*J(a.v.xy)-k.z*a.v.z*j,k.z*dot(j,a.v.xy)));
+}
+State add(State a, State b,float t){return State(a.p+t*b.p,a.v+t*b.v);}
+struct Step {State start; State k; State mid; State end; State next;};
+// Classical RK4 with cubic dense output. All stages see the same analytic
+// branch, even if the end of the trial interval extends across the seam.
+Step integrate(State a,float L,bool core,float h){
+ State k=rhs(a,L,core);
+ State b=rhs(add(a,k,.5*h),L,core);
+ State c=rhs(add(a,b,.5*h),L,core);
+ State d=rhs(add(a,c,h),L,core);
+ State m=State(b.p+c.p,b.v+c.v);
+ State n=State(a.p+(h/6.)*(k.p+2.*m.p+d.p),a.v+(h/6.)*(k.v+2.*m.v+d.v));
+ return Step(a,k,m,d,n);
+}
+State sampleStep(Step s,float h,float u){
+ float a=u*(1.-1.5*u+(2./3.)*u*u), b=u*u*(1.-(2./3.)*u), c=u*u*((2./3.)*u-.5);
+ return State(s.start.p+h*(a*s.k.p+b*s.mid.p+c*s.end.p),s.start.v+h*(a*s.k.v+b*s.mid.v+c*s.end.v));
+}
+// Signed Hermite event g(t)=0. Quadratic root with the requested orientation,
+// followed by a single algebraic correction for the cubic term.
+float eventTime(float g,float e,float b,float v,float dir){
+ float k=e-g-b;
+ float delta=b*b-4.*g*k;
+ if(delta<0.)return 2.;
+ float d=dir*sqrt(delta);
+ float t;
+ if(b*dir>0.) t=-2.*g/(b+d);
+ else if(k!=0.) t=(d-b)/(2.*k);
+ else return 2.;
+ if(t<0.||t>1.00001)return 2.;
+ float c=b+v+2.*(g-e);
+ float f=c*t*t*(t-1.), df=d+c*t*(3.*t-2.);
+ float den=df*df-f*(k+c*(3.*t-1.));
+ if(den!=0.)t-=f*df/den;
+ return min(1.,t);
+}
+// r(s) is convex, z(s) concave. The only internal radial seam is r=1.
+// A crest of z inside the slab never exits below and re-enters in one step.
+int advance(inout State a,inout bool core,float L){
+ float r2=dot(a.p.xy,a.p.xy);
+ float h=quality*min(.265,.112*sqrt(max(1.,r2)));
+ Step s=integrate(a,L,core,h);
+ State n=s.next;
+ float r1=dot(n.p.xy,n.p.xy), u=2.;
+ int event=0;
+ float b=2.*h*dot(a.p.xy,a.v.xy), v=2.*h*dot(n.p.xy,n.v.xy);
+ if(r1>=ROOM*ROOM){
+   u=eventTime(r2-ROOM*ROOM,r1-ROOM*ROOM,b,v,1.);
+   event=WALL;
+ }
+ if(core ? r1>=1. : (r1<=1. || (b<0. && v>0. && r2<1.35))){
+   float g=eventTime(r2-1.,r1-1.,b,v,core?1.:-1.);
+   if(g<u){u=g;event=6;}
+ }
+ // Inside r=1, a downward lid crossing can precede the outward seam.
+ // Outside, the first inward r=1 event is either the side or a chart change.
+ if(pillar && core && n.p.z<=MID){
+   float g=eventTime(a.p.z-MID,n.p.z-MID,h*a.v.z,h*n.v.z,-1.);
+   if(g<u){u=g;event=LID;}
+ }
+ if(n.p.z<=LOWER||n.p.z>=UPPER){
+   bool up=n.p.z>=UPPER;
+   float z=up?UPPER:LOWER;
+   float g=eventTime(a.p.z-z,n.p.z-z,h*a.v.z,h*n.v.z,up?1.:-1.);
+   if(g<u){u=g;event=up?7:8;}
+ }
+ if(event==0){a=n;return 0;}
+ a=sampleStep(s,h,u);
+ if(event==WALL)return WALL;
+ if(event==LID){a.p.z=MID;return LID;}
+ if(event==6){
+   a.p.xy=normalize(a.p.xy);
+   if(pillar && !core && a.p.z<=MID)return SIDE;
+   core=!core;
+ }else{
+   a.p.z=event==7?UPPER:LOWER;
+ }
+ return 0;
+}
+// The two flat charts use exact straight segments. In the lower chart
+// develop the cone about its virtual apex (r-OFFSET, 2 phi).
+float outerDistance(vec2 p,vec2 d,float R){
+ float a=dot(d,d), b=dot(p,d), gap=R*R-dot(p,p);
+ float root=sqrt(b*b+a*gap);
+ if(b>0.)return gap/(root+b);
+ return a>0. ? (root-b)/a : 1.e20;
+}
+int flatPart(inout State s,bool low,bool testInner){
+ vec2 er, x=s.p.xy, d=s.v.xy;
+ if(low){
+   float r=length(x); er=x/r;
+   d=vec2(dot(er,d),det2(er,d));
+   x=vec2(r-OFFSET,0.);
+ }
+ float t=outerDistance(x,d,low?ROOM-OFFSET:ROOM);
+ int id=WALL;
+ if(low && testInner){
+   float a=dot(d,d), b=x.x*d.x, R=1.-OFFSET;
+   float D=R*R*a-x.x*x.x*d.y*d.y;
+   if(b<0. && D>=0.){
+     t=(x.x*x.x-R*R)/(-b+sqrt(D));
+     id=SIDE;
+   }
+ }
+ float z=s.p.z, vz=s.v.z;
+ bool up=vz>0.;
+ float limit=low?(up?LOWER:0.):(up?H:UPPER);
+ if(vz!=0. && (up ? vz*t>=limit-z : vz*t<=limit-z)){
+   t=(limit-z)/vz;
+   id=low?(up?0:FLOOR):(up?TOP:0);
+ }
+ s.p.z=z+vz*t;
+ x+=t*d;
+ if(low){
+   float r=length(x);
+   vec2 unit=x/r;
+   // Half-angle back to phi using the well-conditioned half of the circle.
+   vec2 h=unit.x>=0. ? normalize(vec2(1.+unit.x,unit.y)) :
+                      normalize(vec2(abs(unit.y),sign(unit.y)*(1.-unit.x)));
+   er=er*h.x+J(er)*h.y;
+   s.p.xy=(r+OFFSET)*er;
+   s.v.xy=er*dot(unit,d)+J(er)*det2(unit,d);
+ }else s.p.xy=x;
+ if(id==0)s.p.z=limit;
+ return id;
+}
+// For z <= LOWER and r <= 1 the metric is H²(-Q) × R. In the conformal
+// disk p=tanh(k r/2) e_r the local frame has exactly the same orientation.
+// Translation (p+w)/(1+conj(p)w) transports a ray in one analytic step.
+const float HALF_K=.6584789484624084, RIM=.5773502691896258;
+float atanhc(float x){
+ float a=x*x;
+ return a<.0025 ? 1.+a*(1./3.+a*(.2+a/7.)) : atanh(x)/x;
+}
+float diskLength(float x){
+ return x<.03 ? x*(1.-x*x*(1./3.-x*x*(2./15.))) : tanh(x);
+}
+int diskPart(inout State s,bool fromRim){
+ float rr=dot(s.p.xy,s.p.xy);
+ float r=sqrt(rr);
+ vec3 f=functions(Q*rr);
+ float scale=2.*HALF_K*(1.+Q*rr*f.x)/(2.+Q*rr*f.y);
+ vec2 p=fromRim ? RIM*normalize(s.p.xy) : scale*s.p.xy;
+ float rho=fromRim ? RIM : r*scale;
+ float h=length(s.v.xy), vz=s.v.z;
+ vec2 n=h>0. ? s.v.xy/h : vec2(0.);
+ // Solve (3-|p|²)b² + 4(p·n)b + 3|p|²-1 = 0 for b = |w|.
+ // The difference of two tanh values keeps the gap precise near r=1.
+ float gap=fromRim ? 0. : 3.*(RIM+rho)*(1.-RIM*rho)*diskLength(HALF_K*(1.-rr)/(1.+r));
+ float A=3.-rho*rho, d=2.*dot(p,n);
+ float root=sqrt(d*d+A*gap);
+ float b=d>0. ? gap/(root+d) : (root-d)/A;
+ float arc=b*atanhc(b)/HALF_K;
+ float plane=vz>0. ? LOWER : 0.;
+ bool toPlane=vz!=0. && abs(plane-s.p.z)*h<=abs(vz)*arc;
+ if(toPlane){
+   arc=h*((plane-s.p.z)/vz);
+   b=diskLength(HALF_K*arc);
+   s.p.z=plane;
+ }else s.p.z+=vz*(arc/h);
+ vec2 w=b*n;
+ vec2 den=vec2(1.+dot(p,w),det2(p,w));
+ float inv=1./dot(den,den);
+ vec2 q=inv*vec2(dot(den,p+w),det2(den,p+w));
+ s.p.xy=toPlane ? q*(atanhc(length(q))/HALF_K) : normalize(q);
+ // Direction is rotated by -2 arg(1+conj(p)w).
+ s.v.xy=inv*((den.x*den.x-den.y*den.y)*s.v.xy-2.*den.x*den.y*J(s.v.xy));
+ return toPlane ? (vz>0.?0:FLOOR) : SIDE;
+}
+int endRegion(inout State s,bool low){
+ if(!low||pillar)return flatPart(s,low,true);
+ // Convexity of r bounds the path to cone -> disk -> cone. Each segment
+ // can also terminate on the floor, the wall or the transition plane.
+ bool fromRim=dot(s.p.xy,s.p.xy)>=1.;
+ if(fromRim){
+   int entry=flatPart(s,true,true);
+   if(entry!=SIDE)return entry;
+ }
+ int leave=diskPart(s,fromRim);
+ if(leave!=SIDE)return leave;
+ return flatPart(s,true,false);
+}
+Hit trace(vec3 origin,vec3 dir){
+ State a=State(origin,dir);
+ bool low=origin.z<=LOWER, high=origin.z>=UPPER;
+ if(low||high){
+   int id=endRegion(a,low);
+   if(id>0)return Hit(a.p,a.v,id);
+ }
+ bool core=dot(a.p.xy,a.p.xy)<1.;
+ float L=connection(a.p,core).w*det2(a.p.xy,a.v.xy);
+ for(int i=0;i<440;i++){
+   int hit=advance(a,core,L);
+   if(hit>0)return Hit(a.p,a.v,hit);
+   if(a.p.z<=LOWER||a.p.z>=UPPER){
+     int id=endRegion(a,a.p.z<=LOWER);
+     return Hit(a.p,a.v,id);
+   }
+ }
+ return Hit(a.p,a.v,-1);
+}
+
+// Material coordinates are intrinsic. Line widths are filtered in pixel space.
+float stripe(float x,float halfWidth,float aa){
+ float a=max(aa,.00001);
+ return smoothstep(-a,a,x+halfWidth)-smoothstep(-a,a,x-halfWidth);
+}
+float tick(float x,float width,float a){return stripe(fract(x+.5)-.5,width,a);}
+vec3 hue(float n){
+ int i=(int(floor(n))%8+8)%8;
+ if(i==0)return vec3(.98,.43,.23);
+ if(i==1)return vec3(1.,.71,.25);
+ if(i==2)return vec3(.45,.82,.48);
+ if(i==3)return vec3(.08,.79,.77);
+ if(i==4)return vec3(.15,.62,.98);
+ if(i==5)return vec3(.42,.43,.97);
+ if(i==6)return vec3(.77,.39,.9);
+ return vec3(.98,.32,.50);
+}
+const vec3 white=vec3(.98,1.,1.), ice=vec3(.73,.97,1.), dark=vec3(.036,.06,.091);
+// Signed wrap is computed before normalizing to an atlas cell. Gradients
+// are supplied explicitly so glyphs on a 0/2pi cut remain sharp.
+float glyph(float num,vec2 uv,vec2 aa){
+ vec2 sz=vec2(8.,8.);
+ vec2 center=vec2(mod(num,8.),floor(num*.125))+.5;
+ vec2 c=clamp(uv,vec2(-.492),vec2(.492));
+ float ink=textureGrad(letters,(center+c)/sz,vec2(aa.x*.125,0.),vec2(0.,aa.y*.125)).r;
+ return ink*(max(abs(uv.x),abs(uv.y))<.5 ? 1.:0.);
+}
+float glow(float x,float w){return exp2(-abs(x)/w);}
+float zone(float x,float r,float a){return 1.-smoothstep(r-a,r+a,x);}
+vec3 disk(bool top,float r,float a,vec2 aa){
+ float dr=aa.x, da=aa.y;
+ float sector=a*8.;
+ float f=fract(sector);
+ vec3 pigment=hue(sector);
+ float s=top?1.:2.;
+ 
+ vec3 base=mix(vec3(.018,.039,.059),pigment,top?.78:.69);
+ float nearWall=ROOM-r;
+ float nearCol=top?r:r-1.;
+ bool foot=!top && pillar;
+ if(!top && !pillar)nearCol=r;
+ float light=.70+.2*smoothstep(0.,4.,nearCol)+.11*cos(.52*r);
+ light*=1.-.5*glow(nearWall,.21)-((top||foot)?.48:0.)*glow(nearCol,.24);
+ vec3 c=base*light;
+ c+=pigment*(.16*glow(nearWall,.9)+.085*glow(nearCol,.72));
+ c+=vec3(.08,.092,.115)*(.3+.7*pow(sin(PI*f),4.))*glow(r-6.5,2.);
+ // Inlaid rings, subdivision lines, and a three-level angular scale.
+ float ring=tick((r-1.)*.5,.006,dr*.5);
+ c=mix(c,dark,.34*ring);
+ c=mix(c,white,.16*tick((r-.97)*.5,.004,dr*.5));
+ float spoke=tick(sector,.0024,da*8.);
+ float fine=tick(a*24.,.0018,da*24.);
+ c=mix(c,white,.35*fine+.55*spoke);
+ float rim=7.96;
+ c=mix(c,dark,.75*stripe(r-rim,.43,dr));
+ c+=.25*white*stripe(r-7.525,.015,dr);
+ float minor=tick(a*144.,.029,da*144.)*stripe(r-rim-.018,.086,dr);
+ float major=tick(a*48.,.015,da*48.)*stripe(r-rim,.155,dr);
+ float mainTick=tick(a*24.,.010,da*24.)*stripe(r-rim,.285,dr);
+ c=mix(c,white,max(max(.61*minor,.84*major),mainTick));
+ c+=.65*ice*stripe(r-8.40,.018,dr);
+ // Degrees are measured in the two developed end charts.
+ float idx=floor(a*24.+.5);
+ float period=fract(a*24.+.5)-.5;
+ float n=mod(idx,24.)*s;
+ if(n==0.)n=top?50.:49.;
+ if(labels){
+   vec2 uv=vec2((top?period:-period)*(top?1.24:1.27),(6.78-r)/(top?.765:.95));
+   vec2 w=vec2(da*24.*(top?1.24:1.27),dr/(top?.765:.95));
+   c=mix(c,dark,.62*glyph(n,uv-vec2(.006,.024),w));
+   c=mix(c,white,glyph(n,uv,w));
+ }
+ // Central light well and recessed metal rings on the ceiling.
+ if(top){
+   c=mix(c,dark,zone(r,1.43,dr));
+   c+=ice*.3*glow(r-1.42,.22);
+   c=mix(c,white,zone(r,1.16,dr));
+   c+=.89*ice*stripe(r-1.42,.032,dr);
+   c+=.35*white*stripe(r-5.93,.016,dr);
+   if(labels){
+     float j=floor(sector+.5);
+     c=mix(c,white,glyph(mod(j,8.)*3.,vec2((sector-j)*1.42,(2.65-r)/.62),vec2(da*11.36,dr/.62)));
+   }
+ }else{
+   if(foot){
+     c=mix(c,dark,.88*zone(r,1.29,dr));
+     c+=.72*ice*stripe(r-1.24,.019,dr)+.18*ice*glow(r-1.24,.082);
+   }
+   c+=.42*white*stripe(r-2.32,.012,dr);
+   float w=tick(a*48.,.045,da*48.)*stripe(r-2.15,.1,dr);
+   c=mix(c,white,.88*w);
+   if(labels){
+     float j=floor(sector+.5);
+     c=mix(c,white,glyph(mod(j,8.)*6.,vec2((sector-j)*1.55,(r-2.82)/.54),vec2(da*12.4,dr/.54)));
+   }
+ }
+ return c;
+}
+vec3 walls(float z,float a,vec2 aa){
+ float dz=aa.x, da=aa.y;
+ bool low=z<MID;
+ float y=low?z:z-MID;
+ float sector=a*8., u=fract(sector), d=min(u,1.-u);
+ vec3 paint=hue(sector);
+ float edge=min(y,MID-y);
+ float panel=1.-.33*glow(edge,.36)-.18*glow(d,.06);
+ vec3 c=paint*(.57+.28*smoothstep(0.,MID,y))*panel;
+ c+=.12*glow(y-.825*MID,.36*MID)*mix(paint,white,.44);
+ c=mix(c,dark,.38*tick(sector*(low?8.:4.),.0035,da*(low?64.:32.)));
+ c=mix(c,dark,.25*tick(y,.008,dz));
+ float joint=tick(sector,.003,da*8.);
+ c=mix(c,dark,joint);
+ c+=white*.65*tick(sector,.0013,da*8.)*(1.-stripe(y-(.5*MID+.1),.36,dz));
+ c+=.13*white*glow(d,.008);
+ float trim=min(z,H-z);
+ c=mix(c,dark,zone(trim,.19,dz));
+ c+=.8*white*stripe(trim-.17,.022,dz)+.15*ice*glow(trim-.17,.093);
+ c+=.3*mix(paint,white,.45)*glow(trim-.17,.46);
+ c=mix(c,dark,zone(abs(z-MID),.095,dz));
+ c+=.9*white*stripe(z-MID,.018,dz)+.11*ice*glow(z-MID,.084);
+ if(labels){
+   float k=floor(sector+.5), ix=(low?6.:3.)*mod(k,8.);
+   vec2 scale=low?vec2(5.9,1.11):vec2(3.8,1.08);
+   vec2 uv=vec2(k-sector,.5*MID+.1-y)*scale;
+   vec2 fw=vec2(da*8.,dz)*scale;
+   c=mix(c,dark,.58*glyph(ix,uv-vec2(.005,.018),fw));
+   c=mix(c,white,.96*glyph(ix,uv,fw));
+
+ }
+ return c;
+}
+
+vec3 column(Hit h,float r,float a,vec2 aa){
+ float z=h.p.z, dz=aa.x;
+ if(h.id==LID){
+   vec3 c=vec3(.46,.52,.56)*(.88+.1*r);
+   c=mix(c,dark,.63*stripe(r-.93,.014,dz));
+   return c;
+ }
+ float e=min(z,MID-z);
+ float light=.54+.32*cos(TAU*(a-.16))+.23*pow(.5+.5*cos(TAU*(a+.07)),16.);
+ vec3 c=mix(vec3(.105,.137,.17),vec3(.36,.42,.46),light)*(.72+.28*z/MID);
+ c+=.105*pow(1.-abs(dot(h.v.xy,h.p.xy)),2.);
+ c*=1.-.45*glow(z,.22);
+ c=mix(c,dark,.5*tick(z,.009,dz));
+ c=mix(c,dark,.9*zone(e,.115,dz));
+ c+=.53*white*stripe(e-.116,.015,dz);
+ return c;
+}
+void main(){
+ vec2 xy=(2.*gl_FragCoord.xy-size)/size.y;
+ vec3 dir=basis*normalize(vec3(xy*focal,1.));
+ Hit h=trace(eye,dir);
+float r=length(h.p.xy);
+ float a=r>0.?fract(atan(h.p.y,h.p.x)/TAU+1.):0.;
+ vec3 dx=dFdx(h.p), dy=dFdy(h.p);
+ vec2 radial=r>0.?h.p.xy/r:vec2(1.,0.);
+ float ar=abs(dot(dx.xy,radial))+abs(dot(dy.xy,radial));
+ float az=abs(dx.z)+abs(dy.z);
+ float aa=(abs(det2(radial,dx.xy))+abs(det2(radial,dy.xy)))/(TAU*max(r,.02));
+ vec2 fw=.55*vec2(h.id==WALL||h.id==SIDE?az:ar,aa);
+ // At disocclusions avoid treating a jump to another object as a huge footprint.
+ fw=min(fw,vec2(.12,.0035));
+ vec3 c;
+ if(h.id==WALL)c=walls(h.p.z,a,fw);
+ else if(h.id==FLOOR||h.id==TOP)c=disk(h.id==TOP,r,a,fw);
+ else if(h.id==SIDE||h.id==LID)c=column(h,r,a,fw);
+ else c=vec3(1.,0.,1.);
+ float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ c*=1.-.075*dot(xy,xy)/(1.+dot(xy,xy));
+ color=vec4(c+.012*(grain-.5),1.);
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('room');
+const H=20, MID=H/2, LOWER=8, UPPER=H-LOWER, R=9;
+const Q=Math.acosh(2)**2, OFFSET=1-Math.sqrt(3)/(2*Math.acosh(2)), TAU=2*Math.PI;
+const add=(a,b,s=1)=>a.map((x,i)=>x+s*b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const mul=(a,k)=>a.map(x=>x*k), unit=a=>mul(a,1/Math.hypot(...a));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const linear=(a,b,c,d)=>a.map((x,i)=>x*c+b[i]*d);
+const rotateZ=([x,y,z],t)=>[x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t),z];
+const combine=(s,u)=>s[1].map((x,i)=>x*u[0]+s[2][i]*u[1]+s[3][i]*u[2]);
+function orthogonal(s){
+ const f=unit(s[3]), r=unit(cross(f,s[2]));
+ return [s[0],r,cross(r,f),f];
+}
+// Spatial limit of non-rotating Fermi-Walker frames: ∇_v E_i = 0.
+// Same connection as in the shader. Power series avoid loss of precision
+// both on the axis and when the section becomes Euclidean.
+function connection([x,y,z],core=x*x+y*y<=1){
+ const t=Math.min(1,Math.max(0,(UPPER-z)/(UPPER-LOWER)));
+ const q=Q*t**3*(10+t*(-15+6*t)), dq=-30*Q*t*t*(1-t)**2/(UPPER-LOWER);
+ const rr=x*x+y*y, im=core?1:1/Math.sqrt(rr), w=q*(core?rr:1);
+ let T=0,U=0,D=0, si=1/6, co=.5;
+ for(let i=1;i<=10;i++){
+   T+=si; U+=co; D+=si*i;
+   si*=w/((2*i+2)*(2*i+3)); co*=w/((2*i+1)*(2*i+2));
+ }
+ const B=U+(T-U)*im, S=1+w*T, G=1+w*B, k=(im/G)**2;
+ return [-q*B*k,q*U*k,dq*(.5*S+(D-.5*S)*im)*k,G];
+}
+function rhs(s,u,core){
+ const p=s[0],[x,y]=p,[dx,dy,dz]=combine(s,u),[A,B,C,G]=connection(p,core);
+ const L=G*(x*dy-y*dx), a=A*L, b=B*L, c=C*L;
+ const transport=([i,j,k])=>[b*j+c*y*k,-b*i-c*x*k,c*(x*j-y*i)];
+ return [[dx-a*y,dy+a*x,dz],transport(s[1]),transport(s[2]),transport(s[3])];
+}
+const stepState=(s,d,h)=>s.map((a,i)=>add(a,d[i],h));
+// As on the GPU, find a seam once using the dense RK polynomial and
+// continue in its new chart. No repeated shortening of a crossing step.
+function crossing(g,e,b,v,dir){
+ const k=e-g-b, delta=b*b-4*g*k;
+ if(delta<0)return Infinity;
+ const d=dir*Math.sqrt(delta);
+ let t=b*dir>0?-2*g/(b+d):(d-b)/(2*k);
+ if(!(t>0&&t<=1.000000001))return Infinity;
+ const c=b+v+2*(g-e), f=c*t*t*(t-1), df=d+c*t*(3*t-2);
+ const den=df*df-f*(k+c*(3*t-1));
+ if(den)t-=f*df/den;
+ return t>0?Math.min(1,t):Infinity;
+}
+function integrated(s,u,h){
+ const [x,y,z]=s[0], v=combine(s,u);
+ const r0=x*x+y*y, dr0=2*h*(x*v[0]+y*v[1]);
+ const core=Math.abs(r0-1)<8*Number.EPSILON ? dr0<0 : r0<1;
+ const a=rhs(s,u,core), b=rhs(stepState(s,a,h/2),u,core);
+ const c=rhs(stepState(s,b,h/2),u,core), d=rhs(stepState(s,c,h),u,core);
+ const next=s.map((v,i)=>v.map((x,j)=>x+h/6*(a[i][j]+2*(b[i][j]+c[i][j])+d[i][j])));
+ const [X,Y,Z]=next[0], V=combine(next,u);
+ const r1=X*X+Y*Y, dr1=2*h*(X*V[0]+Y*V[1]);
+ let radial=Infinity, plane=Infinity;
+ if(core?r1>=1:r1<=1||dr0<0&&dr1>0&&r0<1.03)
+   radial=crossing(r0-1,r1-1,dr0,dr1,core?1:-1);
+ const limit=Z<=LOWER?LOWER:UPPER;
+ if(Z<=LOWER||Z>=UPPER)plane=crossing(z-limit,Z-limit,h*v[2],h*V[2],Z<=LOWER?-1:1);
+ const t=Math.min(radial,plane);
+ if(!Number.isFinite(t))return [next,h];
+ const k=t*(1-1.5*t+2*t*t/3),m=t*t*(1-2*t/3),n=t*t*(2*t/3-.5);
+ const seam=s.map((w,i)=>w.map((x,j)=>x+h*(k*a[i][j]+m*(b[i][j]+c[i][j])+n*d[i][j])));
+ if(radial<plane){
+   const p=seam[0],r=Math.hypot(p[0],p[1]);p[0]/=r;p[1]/=r;
+ }else seam[0][2]=limit;
+ return [seam,h*t];
+}
+// In the lower flat chart both the camera displacement and ALL frame vectors
+// are rotated back by half of the developed angle. No global up correction.
+function flatMove(s,v,d,low){
+ const p=s[0];
+ if(!low)return [add(p,v,d),...s.slice(1)];
+ const r=Math.hypot(p[0],p[1]), a=(p[0]*v[0]+p[1]*v[1])/r, b=(p[0]*v[1]-p[1]*v[0])/r;
+ const X=r-OFFSET+d*a,Y=d*b, t=.5*Math.atan2(Y,X), k=(Math.hypot(X,Y)+OFFSET)/r;
+ return [rotateZ([p[0]*k,p[1]*k,p[2]+d*v[2]],t),...s.slice(1).map(e=>rotateZ(e,-t))];
+}
+// Lower slab without an opaque pillar. The ray and all three frame axes
+// use the same disk translation as diskPart in the fragment shader.
+function lowerMove(s,v,d){
+ const r=Math.hypot(s[0][0],s[0][1]), speed=Math.hypot(v[0],v[1]);
+ const halfK=Math.sqrt(Q)/2, rim=1/Math.sqrt(3);
+ let fromRim=r>=1;
+ if(fromRim){
+   const along=(s[0][0]*v[0]+s[0][1]*v[1])/r;
+   const across=(s[0][0]*v[1]-s[0][1]*v[0])/r;
+   const start=r-OFFSET, end=1-OFFSET;
+   const disc=end*end*speed*speed-start*start*across*across;
+   if(along>=0||disc<=0)return flatMove(s,v,d,true);
+   const enter=(r-1)*(start+end)/(-start*along+Math.sqrt(disc));
+   if(enter>=d)return flatMove(s,v,d,true);
+   s=flatMove(s,v,enter,true);d-=enter;
+   v=rotateZ(v,-.5*Math.atan2(enter*across,start+enter*along));
+ }
+ const [x,y,z]=s[0], rho=fromRim?rim:Math.tanh(halfK*r);
+ const k=fromRim?rim/Math.hypot(x,y):r?rho/r:halfK;
+ const px=x*k,py=y*k,nx=speed?v[0]/speed:0,ny=speed?v[1]/speed:0;
+ const A=3-rho*rho, B=2*(px*nx+py*ny);
+ const gap=fromRim?0:3*(rim+rho)*(1-rim*rho)*Math.tanh(halfK*(1-r));
+ const root=Math.sqrt(B*B+A*gap);
+ const limit=B>0?gap/(root+B):(root-B)/A;
+ const exit=speed?Math.atanh(limit)/(halfK*speed):Infinity;
+ const h=Math.min(d,exit), b=h===exit?limit:Math.tanh(halfK*h*speed);
+ const wx=nx*b,wy=ny*b, a=1+px*wx+py*wy, c=px*wy-py*wx;
+ const den=a*a+c*c, u=(a*(px+wx)+c*(py+wy))/den, w=(a*(py+wy)-c*(px+wx))/den;
+ const radius=Math.hypot(u,w);
+ const scale=h===exit?1/radius:radius?Math.atanh(radius)/(halfK*radius):1/halfK;
+ const t=-2*Math.atan2(c,a);
+ const next=[[u*scale,w*scale,z+v[2]*h],...s.slice(1).map(e=>rotateZ(e,t))];
+ return h<d?flatMove(next,rotateZ(v,t),d-h,true):next;
+}
+// Keep an eye clearance from opaque surfaces. Intersect a short motion chord
+// against the cylinder and planes, so a keypress never teleports through a wall.
+const margin=.025;
+let pillarVisible=$('pillar').checked;
+function contact(p,end){
+ const [x,y,z]=p, [a,b,c]=add(end,p,-1);
+ let lim=1;
+ if(end[2]<margin)lim=(margin-z)/c;
+ if(end[2]>H-margin)lim=(H-margin-z)/c;
+ const B=x*a+y*b,A=a*a+b*b,rr=x*x+y*y;
+ let C=rr-(R-margin)**2;
+ if(C+2*B+A>0&&A>0)lim=Math.min(lim,(-B+Math.sqrt(B*B-A*C))/A);
+ if(!pillarVisible)return lim;
+ C=rr-(1+margin)**2;
+ const disc=B*B-A*C;
+ let start=C<=0?0:Infinity,stop=Infinity;
+ if(disc>=0&&A>0){
+   const d=Math.sqrt(disc);
+   start=Math.max(0,(-B-d)/A);stop=(-B+d)/A;
+ }
+ if(z>MID+margin)start=c<0?Math.max(start,(MID+margin-z)/c):Infinity;
+ else if(c>0)stop=Math.min(stop,(MID+margin-z)/c);
+ if(start<=stop)lim=Math.min(lim,start);
+ return lim;
+}
+function moveCamera(s,u,distance){
+ let rest=distance;
+ while(rest>1e-12){
+   const v=combine(s,u), z=s[0][2];
+   const low=z<LOWER||z===LOWER&&v[2]<=0, high=z>UPPER||z===UPPER&&v[2]>=0;
+   let h=Math.min(rest,(low||high) ? .032 : .012);
+   if(low&&v[2]>0)h=Math.min(h,(LOWER-z)/v[2]);
+   if(high&&v[2]<0)h=Math.min(h,(UPPER-z)/v[2]);
+   let next;
+   if(low&&!pillarVisible)next=lowerMove(s,v,h);
+   else if(low||high)next=flatMove(s,v,h,low);
+   else [next,h]=integrated(s,u,h);
+   const t=contact(s[0],next[0]);
+   if(t<1){
+     const fraction=Math.max(0,t-1e-6);
+     next=s.map((a,i)=>linear(a,next[i],1-fraction,fraction));
+     return {frame:orthogonal(next),blocked:true};
+   }
+   s=next;rest-=h;
+ }
+ return {frame:orthogonal(s),blocked:false};
+}
+let frame, velocity=[0,0,0], isFree=false,paused=false, speed=2.4, thrust=3.2,dirty=true;
+let keys=new Set(), pointers=new Map(), pinch=0;
+function turn(i,j,t){
+ if(!t)return;
+ const a=frame[i+1],b=frame[j+1],c=Math.cos(t),s=Math.sin(t);
+ frame[i+1]=linear(a,b,c,s);frame[j+1]=linear(b,a,c,-s);
+ // Re-express the inertial velocity after an intentional look rotation.
+ const x=velocity[i],y=velocity[j];
+ velocity[i]=c*x+s*y;velocity[j]=c*y-s*x;
+ dirty=true;
+}
+function look(yaw,pitch,roll=0){
+ turn(2,0,yaw);turn(2,1,pitch);turn(0,1,roll);frame=orthogonal(frame);
+}
+function stop(){velocity=[0,0,0];}
+function pose(r,z,phi,yaw,pitch){
+ stop();
+ frame=[[r,0,z],[0,1,0],[0,0,1],[-1,0,0]].map(v=>rotateZ(v,phi));
+ look(yaw,pitch);
+}
+function shot(i){
+ const presets=[[7.6,5,.24,0,-.035],[0,H-.18,Math.PI,0,-Math.PI/2],
+   [0,MID+.1,0,0,Math.PI/2],[3.5,MID+2.72,.76,0,-.48],[6.6,LOWER-.9,.4,1.2,.05]];
+ pose(...presets[i]);
+ keys.clear();paused=false;
+ // Centered axial views frame the whole end disk, including its angular scale.
+ const ratio=Math.max(1,innerWidth/innerHeight);
+ const whole=distance=>Math.ceil(360/Math.PI*Math.atan(R*ratio/(.87*distance)));
+ $('fov').value=[118,whole(presets[1][1]),whole(H-presets[2][1]),110,105][i];
+ $('scenePreset').value=String(i);
+ syncAngle();syncMode();announce('');
+ if(innerWidth<=610)hide(1);
+}
+function update(dt){
+ const key=(a,b)=>Number(keys.has('Key'+a))-Number(keys.has('Key'+b));
+ const roll=key('Q','E');
+ if(roll)look(0,0,roll*dt*1.25);
+ if(paused)return;
+ let input=[key('D','A'),key('R','F'),key('W','S')];
+ let mag=Math.hypot(...input);
+ if(mag>1)input=mul(input,1/mag);
+ if(!isFree&&!mag||isFree&&!mag&&Math.hypot(...velocity)===0)return;
+ const count=isFree?Math.ceil(dt/.01):1;
+ for(let i=0;i<count;i++){
+   const step=dt/count, kick=step*thrust*.5;
+   const drift=isFree?add(velocity,input,kick):mul(input,speed), length=Math.hypot(...drift);
+   if(length>1e-12){
+     const result=moveCamera(frame,mul(drift,1/length),length*step);
+     frame=result.frame;dirty=true;
+     if(result.blocked){stop();break;}
+   }
+   if(isFree)velocity=add(drift,input,kick);
+ }
+}
+
+// Offline glyph atlas. Only the ink mask is uploaded, in one channel.
+function makeAtlas(gl){
+ const atlas=document.createElement('canvas'); atlas.width=2048;atlas.height=1024;
+ const g=atlas.getContext('2d');
+ g.fillStyle='#000';g.fillRect(0,0,atlas.width,atlas.height);g.textAlign='center';
+ g.fillStyle='#fff';
+ for(let i=0;i<51;i++){
+   const str=i<49?(i*15)+'°':['0°/720°','0°/360°'][i-49];
+   g.font='bold 88px Arial, sans-serif';
+   const width=g.measureText(str).width;
+   if(width>233)g.font='bold '+Math.floor(88*233/width)+'px Arial, sans-serif';
+   const m=g.measureText(str);
+   g.fillText(str,i%8*256+128,Math.floor(i/8)*128+64+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+ }
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,atlas);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.generateMipmap(gl.TEXTURE_2D);
+}
+const vert=`#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
+let gl,program,loc;
+function build(source){
+ const p=gl.createProgram();
+ for(const [kind,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,source]]){
+   const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
+   gl.attachShader(p,s);gl.deleteShader(s);
+ }
+ gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){
+   throw new Error(gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join('\n')+gl.getProgramInfoLog(p));
+ }
+ return p;
+}
+function bind(p){
+ gl.useProgram(p);
+ loc=Object.fromEntries(['size','eye','basis','focal','quality','labels','pillar'].map(n=>[n,gl.getUniformLocation(p,n)]));
+}
+function draw(w,h){
+ gl.viewport(0,0,w,h);gl.uniform2f(loc.size,w,h);
+ gl.uniform3fv(loc.eye,frame[0]);gl.uniformMatrix3fv(loc.basis,false,frame.slice(1).flat());
+ gl.uniform1f(loc.focal,Math.tan(Number($('fov').value)*Math.PI/360)*h/w);
+ gl.uniform1f(loc.quality,Number($('quality').value));gl.uniform1i(loc.labels,$('labels').checked);
+ gl.uniform1i(loc.pillar,pillarVisible);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function render(moving){
+ const select=$('scale').value, pix=innerWidth*innerHeight;
+ const auto=Math.min(devicePixelRatio,Math.sqrt((moving?1750000:4300000)/pix));
+ const scale=Math.min(select==='auto'?auto:Number(select),8192/Math.max(innerWidth,innerHeight));
+ const w=Math.max(1,Math.round(innerWidth*scale)),h=Math.max(1,Math.round(innerHeight*scale));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ draw(w,h);
+}
+
+let english=false;
+const tr=(zh,en)=>english?en:zh;
+const zoneRows=[...document.querySelectorAll('#layers tbody tr')];
+const axes=[...document.querySelectorAll('#basis td')];
+function diagnostics(fps){
+ const [x,y,z]=frame[0],r=Math.hypot(x,y), phi=(Math.atan2(y,x)/TAU+1)%1;
+ const floorAngle=(720*phi).toFixed(1)+'°', topAngle=(360*phi).toFixed(1)+'°';
+ const onAxis=r<1e-9, axisName=tr('中心轴','Axis');
+ const motion=Math.hypot(...velocity).toFixed(3)+' m/s';
+ $('hudPos').textContent='r '+r.toFixed(2)+'　z '+z.toFixed(2)+' m';
+ $('hudAngle').textContent=onAxis?axisName:tr('地 ','Floor ')+floorAngle+'　'+tr('顶 ','Top ')+topAngle;
+ $('hudVelocity').textContent='v '+motion;
+ let error=0;
+ for(let i=1;i<=3;i++)for(let j=i;j<=3;j++)error=Math.max(error,Math.abs(dot(frame[i],frame[j])-Number(i===j)));
+ $('hudFrame').textContent=error.toExponential(1);
+ const zone=z<=LOWER?0:z>=UPPER?2:1;
+ const core=r<1&&z<UPPER;
+ $('hudRegion').textContent=core?tr('中心圆盘','Core disk'):zoneRows[zone].cells[0].textContent;
+ zoneRows.forEach((row,i)=>{
+   const active=String(!core&&zone===i);
+   if(row.getAttribute('aria-current')!==active)row.setAttribute('aria-current',active);
+ });
+ $('hudFps').textContent=fps.toFixed(1)+' fps';
+ const size=canvas.width+' × '+canvas.height;
+ $('hudRes').textContent=size;
+ if(!$('image').hidden)$('readRes').textContent=size;
+ if(!$('output').hidden)$('saveRes').textContent=size;
+ if(!$('observe').hidden){
+   $('readR').textContent=r.toFixed(4)+' m';
+   $('readZ').textContent=z.toFixed(4)+' m';
+   $('readAngles').textContent=onAxis?axisName:floorAngle+' / '+topAngle;
+   $('readSpeed').textContent=motion;
+   $('readError').textContent=error.toExponential(3);
+   axes.forEach((cell,i)=>cell.textContent=frame[1+Math.floor(i/3)][i%3].toFixed(5));
+ }
+}
+let last=0,since=0,frames=0,lastChange=-1e4,fps=0;
+function loop(now){
+ const dt=last?Math.min(.09,(now-last)*.001):0;last=now;
+ update(dt);
+ if(dirty)lastChange=now;
+ if(!paused||dirty){
+   render(now-lastChange<160);
+   frames++;
+   if(now-since>=450){fps=frames*1000/(now-since);since=now;frames=0;}
+   if(dirty||frames%8===0)diagnostics(paused?0:fps);
+   dirty=false;
+ }
+ requestAnimationFrame(loop);
+}
+function syncAngle(){$('fovValue').value=$('fov').value;dirty=true;}
+function syncPower(){
+ const v=isFree?thrust:speed;
+ $('powerLabel').textContent=isFree?tr('加速度 / (m/s²)','Accel. / (m/s²)'):tr('移动速度 / (m/s)','Speed / (m/s)');
+ $('powerValue').value=v.toFixed(1);
+ $('power').value=v*10;
+}
+function setPower(v){
+ if(isFree)thrust=v;else speed=v;syncPower();
+}
+function power(k){setPower(Math.max(.1,Math.min(15,(isFree?thrust:speed)*k)));}
+let timer;
+function announce(message){
+ clearTimeout(timer);$('toast').textContent=message;$('toast').style.opacity=message?'1':'0';
+ timer=setTimeout(()=>$('toast').style.opacity='0',1350);
+}
+function syncMode(){
+ $('liveText').textContent=(paused?'PAUSED':isFree?'FREE FLIGHT':'STATIC OBSERVER')+' · 720° / 360°';
+ $('hudMode').textContent=paused?tr('已暂停','Paused'):isFree?tr('自由飞行','Free flight'):tr('静态切换','Static');
+ $('still').classList.toggle('active',!isFree);$('fly').classList.toggle('active',isFree);
+ $('still').setAttribute('aria-pressed',!isFree);$('fly').setAttribute('aria-pressed',isFree);
+ $('modeDesc').textContent=isFree?
+  tr('按键施加局部加速度，松键沿测地线滑行。转头保持飞行方向。','Use the movement keys to accelerate. Release to coast along a geodesic.') :
+  tr('按键沿视角移动，松键即停。相机标架沿路径平行输运。','Move relative to the camera. Release to stop. The frame follows parallel transport.');
+ $('pause').textContent=paused?tr('继续','Resume'):tr('暂停','Pause');
+ syncPower();dirty=true;
+}
+function setMode(free){
+ if(free===isFree)return;
+ isFree=free;stop();syncMode();
+}
+function togglePause(){paused=!paused;since=performance.now();frames=0;syncMode();}
+let stage=innerWidth<=610?1:0;
+function hide(n){
+ stage=n%3;
+ document.body.classList.toggle('hidePanels',stage===1);
+ document.body.classList.toggle('hideAll',stage===2);
+}
+hide(stage);
+const localized=[...document.querySelectorAll('[data-en]')].map(el=>[el,el.textContent]);
+const accessible=[...document.querySelectorAll('[data-en-label]')].map(el=>[el,el.getAttribute('aria-label')]);
+function setLanguage(){
+ english=$('language').value==='en';
+ document.documentElement.lang=$('language').value;
+ document.title=tr('非 2π 柱 · 空间测地线','Non-2π column · Spatial geodesics');
+ for(const [el,zh] of localized)el.textContent=tr(zh,el.dataset.en);
+ for(const [el,zh] of accessible)el.setAttribute('aria-label',tr(zh,el.dataset.enLabel));
+ syncMode();
+}
+$('language').onchange=setLanguage;
+const tabs=[...$('tabs').children];
+function choosePage(tab){
+ for(const other of tabs){
+   other.setAttribute('aria-pressed',other===tab);
+   $(other.dataset.page).hidden=other!==tab;
+ }
+ $('pages').scrollTop=0;
+ diagnostics(paused?0:fps);
+}
+for(const tab of tabs)tab.onclick=()=>choosePage(tab);
+$('scenePreset').onchange=e=>shot(+e.target.value);
+$('reset').onclick=()=>{
+ speed=2.4;thrust=3.2;isFree=false;
+ $('scale').value='1';$('quality').value='1';
+ $('labels').checked=true;$('aim').checked=true;$('crosshair').hidden=false;
+ shot(0);setPillar(true);
+};
+function bindNumber(id,apply,sync){
+ const field=$(id);
+ field.onchange=()=>{
+   const v=field.valueAsNumber;
+   if(Number.isFinite(v))apply(Math.min(+field.max,Math.max(+field.min,v)));
+   sync();
+ };
+ field.onkeydown=e=>{
+   if(e.key==='Enter')field.blur();
+   if(e.key==='Escape'){sync();field.blur();}
+ };
+}
+bindNumber('fovValue',v=>{$('fov').value=v;},syncAngle);
+bindNumber('powerValue',v=>setPower(Math.round(v*10)/10),syncPower);
+$('save').onclick=()=>{
+ // Read the WebGL buffer immediately after drawing, even when paused.
+ draw(canvas.width,canvas.height);
+ canvas.toBlob(blob=>{
+   if(!blob){announce(tr('图像导出失败','Image export failed'));return;}
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   a.href=url;a.download=tr('非2π柱','Non-2pi-column')+'.png';
+   a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+ },'image/png');
+};
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>shot(+b.dataset.view);
+$('still').onclick=()=>setMode(false);$('fly').onclick=()=>setMode(true);
+$('pause').onclick=togglePause;
+$('hide').onclick=()=>hide(stage+1);$('show').onclick=()=>hide(0);
+$('power').oninput=e=>setPower(+e.target.value/10);
+function setPillar(visible){
+ pillarVisible=visible;
+ $('pillar').checked=visible;
+ dirty=true;
+ if(!visible)return;
+ // Purely radial or vertical displacement needs no frame rotation.
+ const [x,y,z]=frame[0], r=Math.hypot(x,y);
+ const dr=1+margin-r, dz=MID+margin-z;
+ if(dr<=0||dz<=0)return;
+ if(dz<dr)frame[0][2]=MID+margin+1e-8;
+ else{
+   const radius=1+margin+1e-8;
+   frame[0]=r?[x*radius/r,y*radius/r,z]:[radius,0,z];
+ }
+ stop();announce(tr('已恢复中心柱，相机移至最近的柱外位置','Column restored. Camera moved just outside.'));
+}
+$('pillar').onchange=()=>setPillar($('pillar').checked);
+$('aim').onchange=()=>$('crosshair').hidden=!$('aim').checked;
+$('home').onclick=()=>shot(0);$('brake').onclick=()=>{stop();dirty=true;};
+$('full').onclick=async()=>{
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
+ catch{announce(tr('当前窗口不支持全屏，请用 F11','Use F11 for fullscreen in this window.'));}
+};
+
+$('fov').oninput=syncAngle;
+for(const id of ['labels','scale','quality'])$(id).onchange=()=>dirty=true;
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input[type=number]'))return;
+ const c=e.code;
+ if(c==='Escape'){hide(0);return;}
+ if(e.target.matches('select,input')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Home','End'].includes(c))return;
+ if(['KeyW','KeyA','KeyS','KeyD','KeyR','KeyF','KeyQ','KeyE'].includes(c)){
+   keys.add(c);e.preventDefault();return;
+ }
+ if(!['Home','KeyC','KeyV','KeyH','KeyX','Space','Equal','Minus'].includes(c)&&!/^Digit[1-5]$/.test(c))return;
+ e.preventDefault();if(e.repeat)return;
+ if(c==='KeyC')setPillar(!pillarVisible);
+ if(c==='KeyV')setMode(!isFree);
+ if(c==='KeyH')hide(stage+1);
+ if(c==='Home')shot(0);
+ if(c==='KeyX')$('brake').click();
+ if(c==='Space')togglePause();
+ if(c==='Equal'||c==='Minus')power(c==='Equal'?1.25:.8);
+ if(c.startsWith('Digit'))shot(+c[5]-1);
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+function clearInput(){keys.clear();pointers.clear();last=0;frames=0;since=performance.now();}
+addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
+addEventListener('resize',()=>dirty=true);
+const span=()=>Math.hypot(...add(...pointers.values(),-1));
+canvas.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2)pinch=span();
+});
+canvas.addEventListener('pointermove',e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p[0],dy=e.clientY-p[1];pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ const gain=Number($('fov').value)*Math.PI/(180*innerWidth)*1.6;
+ if(pointers.size===1)look(dx*gain,-dy*gain);
+ else if(pointers.size===2){
+   const s=span(),d=(s-pinch)*.012;pinch=s;
+   if(!paused&&d){frame=moveCamera(frame,[0,0,Math.sign(d)],Math.abs(d)).frame;dirty=true;}
+ }
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>pointers.delete(e.pointerId));
+canvas.addEventListener('wheel',e=>{e.preventDefault();power(Math.exp(-e.deltaY*.0016));},{passive:false});
+function fail(message){$('fail').textContent=message;$('fail').hidden=false;}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('GPU 上下文丢失，等待浏览器恢复。');});
+canvas.addEventListener('webglcontextrestored',()=>location.reload());
+try{
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'});
+ if(!gl)throw new Error('需要 WebGL 2。请在启用硬件加速的 Chrome 或 Edge 中打开。');
+ program=build($('ray').textContent);bind(program);makeAtlas(gl);
+ shot(0);setLanguage();since=performance.now();requestAnimationFrame(loop);
+}catch(err){fail(String(err));console.error(err);}
+</script>
+</body>
+</html>

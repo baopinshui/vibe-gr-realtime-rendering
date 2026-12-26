@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>平移捷径 · 8 ∶ 1</title>
+<style>
+:root{color-scheme:dark;--cyan:#56ffff;--line:#ffffff26;--muted:#b9b9b9;--ink:#f4f4f4;--panel:rgba(12,15,15,.95);--side:356px;--mono:Consolas,"Microsoft YaHei UI",monospace}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#070808;color:var(--ink);font:13px/1.5 "Microsoft YaHei UI",sans-serif;user-select:none}
+/* Center the undistorted full-size canvas and its reticle below the toolbar. */
+#room,#crosshair{position:absolute;grid-area:2/1/-1/-1;top:50%}
+#room{left:0;width:100%;height:100vh;height:100dvh;transform:translateY(-50%);outline:none;touch-action:none;cursor:grab}
+#room:active{cursor:grabbing}
+button,input,select{min-width:0;max-width:100%;color:inherit;background:#ffffff09;border:1px solid #ffffff30;border-radius:2px;padding:5px 8px;font:inherit;line-height:1.45;accent-color:var(--cyan)}
+button,select,input[type=range],summary,label:has(input[type=checkbox]){cursor:pointer}
+button{white-space:normal}
+button:hover:not(:disabled),select:hover,summary:hover{color:var(--cyan);border-color:#00ffff91;background:#00ffff0e}
+button.active,button[aria-pressed=true]{color:var(--cyan);border-color:#00ffff88;background:#00ffff15}
+button:disabled,input:disabled,select:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus,select:focus{outline:1px solid var(--cyan);outline-offset:1px}
+input{user-select:text;font-family:var(--mono);background:#0006;font-variant-numeric:tabular-nums}
+input[type=number]{text-align:right;width:104px;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{appearance:none}
+input[type=checkbox]{margin:0 5px 0 0;vertical-align:-2px}
+input[type=range]{appearance:none;height:20px;padding:0;margin:0;flex:1;min-width:60px;border:none;background:none}
+input[type=range]::-webkit-slider-runnable-track{background:#626969;height:2px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:6px;height:14px;margin-top:-6px;background:var(--cyan)}
+select{background:#171a1a}option{background:#181818;color:#fff}
+pre{width:100%;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 var(--mono)}
+summary{font-weight:500;list-style:none}
+summary:before{display:inline-block;content:"+";width:18px;color:var(--cyan);font:14px var(--mono)}
+details[open]>summary:before{content:"−"}
+details{margin-top:8px}
+output,kbd{font:12px var(--mono);color:var(--cyan)}
+kbd{margin-left:4px}
+h2,.hudLabel,#eyebrow{font-weight:500;color:#c2cccc;letter-spacing:.08em}
+h2{font-size:13px;margin:0}
+h2:before,#quickView>summary:before{content:"//";font:bold italic 14px var(--mono);color:var(--cyan);margin-right:6px}
+.hint,.modeNote,.formula{font-size:12px;color:var(--muted);margin-top:7px;overflow-wrap:anywhere;white-space:pre-wrap}
+.formula{font-family:var(--mono)}
+.hint:empty{display:none}
+.wide{width:100%}
+.row,.buttonRow,.segmented{display:flex;gap:7px;align-items:center;justify-content:space-between;min-width:0;margin-top:8px}
+.row>label,.row>span{flex-shrink:0}
+.segmented,.buttonRow{align-items:stretch}
+.segmented button,.buttonRow button{flex:1;padding-inline:4px}
+.segmented{gap:2px}.row>.segmented{margin:0;flex:0 1 60%}
+.row>select{max-width:66%}
+body{position:relative;display:grid;grid-template-columns:minmax(0,1fr) min(var(--side),100%);grid-template-rows:auto minmax(0,1fr) auto}
+#topbar,#hud,#panel,#footer,#toast{z-index:3;background:var(--panel)}
+#hud,#toast{position:absolute;border:1px solid var(--line)}
+#topbar{grid-area:1/1/2/-1;background:#0c0f0f;min-height:58px;display:flex;align-items:center;gap:10px;padding:8px 14px;border-left:3px solid var(--cyan);border-bottom:1px solid var(--line)}
+#identity{margin-right:10px}
+#eyebrow{color:var(--cyan);font:italic bold 12px var(--mono);letter-spacing:.09em}
+#title{font-size:14px;letter-spacing:.16em;font-weight:600}
+.preset,#transport,#liveBadge{display:flex;align-items:center;gap:9px}
+.preset{margin-right:5px}
+#scenePreset{width:170px}
+#transport{margin-left:auto}
+#liveBadge{margin-left:8px;font-size:12px;color:#ccc}
+#liveDot{width:6px;height:6px;background:var(--cyan)}
+#panel{grid-area:2/2;min-width:0;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-color:#666 transparent;scrollbar-width:thin}
+#quickView{margin:0;position:relative;flex:none}
+#quickView>summary{padding:12px 14px;color:#eff;font-size:14px;letter-spacing:.12em}
+#quickView>summary:after{content:"＋";position:absolute;right:14px;color:var(--cyan)}
+#quickView[open]>summary:after{content:"－"}
+.quickBody{padding:0 14px 12px}
+#markers{margin:0;justify-content:flex-start;gap:12px}
+#markers>span{margin-right:auto;color:#ccc}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr) 34px;border-block:1px solid var(--line);background:#171a1a;position:sticky;top:0;z-index:2}
+#tabs button{padding:9px 0;border:none;border-bottom:2px solid transparent;color:#ccc;border-radius:0;background:none}
+#tabs button[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan);background:#00ffff0c}
+#pages{padding:12px 14px 18px;min-height:206px;overflow:auto;scrollbar-color:#566 transparent;scrollbar-width:thin;flex:1}
+.section+.section{padding-top:9px;margin-top:10px;border-top:1px solid var(--line)}
+#scene{display:flex;flex-direction:column}
+#fovValue,#powerValue{width:68px}
+#help .controls{display:grid;grid-template-columns:36% 1fr;gap:8px;font-size:12px;margin-top:10px}
+#help .key{margin-right:5px;color:var(--cyan)}
+#help .formula,#observe output{user-select:text}
+#hud,#footer{display:flex;align-items:center}
+#hud{left:0;bottom:0;gap:18px;padding:8px 14px;max-width:calc(100% - var(--side));pointer-events:none;background:#080808db;border-left:2px solid #00aaaa;border-bottom:0}
+#hud>div+div{border-left:1px solid var(--line);padding-left:16px}
+.hudLabel{font-size:11px}.hudValue{font:15px/1.5 var(--mono)}.hudSmall{color:#bbb;font:11px var(--mono)}
+#hudFps{color:var(--cyan)}
+#footer{grid-area:3/2;border-left:1px solid var(--line);border-top:1px solid var(--line);gap:6px;padding:6px 14px}
+#footer button{flex:1;font-size:12px}
+#crosshair{left:50%;width:0;height:0;pointer-events:none;z-index:1}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#ffffffad}
+#crosshair:before{top:0;left:-6px;width:13px;height:1px}
+#crosshair:after{top:-6px;left:0;width:1px;height:13px}
+#toast{left:50%;transform:translateX(-50%);top:100px;max-width:70vw;pointer-events:none;padding:10px 16px;border-left:2px solid var(--cyan);opacity:0;z-index:7}
+[hidden],.hidePanels :is(#topbar,#panel,#footer),.hideAll :is(#topbar,#panel,#hud,#crosshair,#footer){display:none!important}
+@media(max-width:1030px){:root{--side:332px}#liveBadge,#topbar kbd,.optionalHud{display:none}#topbar{gap:5px;padding:8px}#scenePreset{width:144px}}
+@media(max-width:800px){#topbar{flex-wrap:wrap}#identity,#hud{display:none}#transport{margin-left:0}#topbar button,#topbar select{font-size:12px}#scenePreset{width:126px}.preset{gap:0;margin:0;font-size:0}}
+#language{color:var(--cyan);flex:none;min-width:90px}
+#identity,#topbar button,#transport{white-space:nowrap}
+#topbar{flex-wrap:wrap}
+#liveBadge{min-width:0;overflow:hidden}
+#liveText{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+html:lang(en) #scenePreset{width:192px}
+html:lang(en) #panel{line-height:1.42}
+html:lang(en) .row>label,html:lang(en) .row>span{flex-shrink:1}
+html:lang(en) #markers{gap:9px}
+#hud{white-space:nowrap;overflow:hidden}
+@media(max-width:1270px){#liveBadge{display:none}}
+@media(max-width:1040px){#identity,#topbar kbd{display:none}}
+@media(max-width:850px){#topbar{gap:5px;padding:7px}#topbar button,#topbar select{font-size:12px}#language{margin-left:auto}}
+
+#powerValue,#fovValue{flex:0 0 68px}
+input[type=range]::-moz-range-track{height:2px;background:#626969}
+input[type=range]::-moz-range-thumb{width:6px;height:14px;background:var(--cyan);border:none;border-radius:0}
+#markers{flex-wrap:wrap;row-gap:5px}
+#markers label{white-space:nowrap}
+#markers kbd{margin-left:3px}
+#markers input{cursor:pointer}
+#modeDesc{min-height:18px}
+#quickView .section+.section>:first-child{margin-top:0}
+#pages .section:last-child>p:last-child{margin-bottom:0}
+#scene .section>p{margin-bottom:0}
+#scene .section+.section{padding-top:8px;margin-top:9px}
+#help .controls>span:nth-child(odd){white-space:nowrap}
+#tabs{flex:none}
+#pages{overscroll-behavior:contain}
+#pages .formula{line-height:1.75}
+#pages p{margin:7px 0;font-size:12px;line-height:1.7;color:var(--muted);user-select:text}
+#save{margin-top:10px}
+#fail{position:absolute;inset:12%;width:auto;overflow:auto;white-space:pre-wrap;padding:22px;background:#111515;border-left:2px solid var(--cyan);color:#fed7b7;user-select:text;z-index:9}
+#show{display:none;position:absolute;right:10px;bottom:10px;background:var(--panel);z-index:4}
+@media(max-width:850px){#language{min-width:76px}#topbar .preset select{font-size:12px}#markers{gap:8px}}
+@media(max-width:610px),(pointer:coarse){
+ .hidePanels #show,.hideAll #show{display:block}
+}
+@media(max-width:610px){
+ #topbar{min-height:0;gap:6px}
+ #topbar .preset{flex:1 1 115px}
+ #transport{flex:1}
+ #transport button{flex:1}
+ #topbar #scenePreset{width:100%;min-width:84px}
+ #transport{gap:6px}
+ #transport kbd,#markers>span{display:none}
+ #panel,#footer{grid-column:1/-1;width:100%;max-width:var(--side);justify-self:end}
+ #quickView .row{flex-wrap:wrap}
+ #markers{justify-content:space-between}
+}
+
+#hud>div{flex:none}
+#hudRes{min-width:72px}
+#hudFps{min-width:78px}
+#hud .hudValue{font-variant-numeric:tabular-nums}
+#observe output{text-align:right}
+#panel label:has(input:disabled){opacity:.55;cursor:default}
+@media(max-width:1200px){#hud{gap:10px;padding-inline:10px}#hud>div+div{padding-left:10px}}
+@media(max-width:950px){#hud .slim{display:none}}
+#progress{height:3px;background:#ffffff26;margin-top:11px}
+#bar{height:100%;width:0;background:var(--cyan)}
+#thick{text-align:right;min-width:55px}
+#walk,#offset{min-width:77px}
+@media(max-height:835px) and (min-width:611px){
+ #quickView>summary{padding-block:8px}
+ .quickBody{padding-bottom:8px}
+ #panel .section+.section{padding-top:6px;margin-top:6px}
+ #panel :is(.row,.buttonRow,.segmented):not(:first-child){margin-top:6px}
+ #panel :is(.modeNote,.hint){margin-top:4px}
+ #panel :is(.buttonRow,.segmented) button,#panel :is(input[type=number],select){padding-block:4px}
+ #pages{padding-block:9px}
+ #pages p{margin-block:4px}
+ #tabs button{padding-block:7px}
+}
+@media(max-height:755px) and (min-width:611px){
+ #panel .section+.section{padding-top:5px;margin-top:5px}
+ #panel :is(.row,.buttonRow,.segmented):not(:first-child){margin-top:4px}
+ #panel :is(.buttonRow,.segmented) button,#panel :is(input[type=number],select){padding-block:3px}
+ #panel .modeNote,#panel .hint{margin-top:3px}
+ #pages{padding-block:6px}
+ #scene .section>p{line-height:1.5;margin-block:3px}
+}
+</style>
+</head>
+<body>
+<canvas id="room" tabindex="0" aria-label="方块世界中的平移捷径" data-en-label="Spatial shortcut through a voxel world"></canvas>
+<header id="topbar">
+ <div id="identity"><div id="eyebrow">8 ∶ 1 / 3+1D</div><div id="title" data-en="Spatial shortcut">平移捷径</div></div>
+ <label class="preset"><span data-en="Preset">预设</span>
+  <select id="scenePreset" aria-label="视点预设" data-en-label="View preset">
+   <option value="0" data-en="Default">默认</option>
+   <option value="1" data-en="Entrance">俯看入口</option>
+   <option value="2" data-en="Lower world">下界</option>
+   <option value="3" data-en="Transition">过渡层</option>
+   <option value="4" data-en="Exit">出口</option>
+  </select>
+ </label>
+ <button id="home"><span data-en="Reset camera">相机复位</span> <kbd>Home</kbd></button>
+ <button id="reset" data-en="Reset scene">重置场景</button>
+ <div id="transport">
+  <button id="pause">暂停</button>
+  <button id="brake"><span data-en="Stop here">就地停止</span> <kbd>X</kbd></button>
+ </div>
+ <div id="liveBadge"><i id="liveDot"></i><span id="liveText"></span></div>
+ <select id="language" aria-label="语言" data-en-label="Language"><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
+</header>
+<aside id="panel">
+ <details id="quickView" open>
+  <summary data-en="Quick settings">常用</summary>
+  <div class="quickBody">
+   <div class="row" id="markers">
+    <span data-en="Show">显示</span>
+    <label><input id="upper" type="checkbox" checked><span data-en="Upper floor">上层地面</span><kbd>G</kbd></label><label><input id="lower" type="checkbox" checked><span data-en="Lower floor">下层地面</span></label><label><input id="aim" type="checkbox" checked><span data-en="Reticle">准星</span></label>
+   </div>
+   <div class="section">
+    <div class="segmented"><button id="still" class="active" aria-pressed="true" data-en="Static">静态切换</button><button id="fly" aria-pressed="false" data-en="Free flight">自由飞行</button></div>
+    <div class="modeNote" id="modeDesc"></div>
+   </div>
+   <div class="section">
+    <div class="row"><label for="fov" id="fovLabel" data-en="Horizontal FOV / °">水平视场 / °</label><input type="range" id="fov" min="30" max="150" step="1" value="79"><input type="number" aria-labelledby="fovLabel" id="fovValue" min="30" max="150" step="1" value="79"></div>
+    <div class="row"><label for="power" id="powerLabel">移动速度 / (m/s)</label><input type="range" id="power" min="1" max="150" step="1"><input aria-labelledby="powerLabel" id="powerValue" type="number" min=".1" max="15" step=".1"></div>
+   </div>
+   <div class="section">
+    <div class="buttonRow"><button id="route"><span id="routeLabel">走一遍</span> <kbd>T</kbd></button><button id="resetMeter"><span data-en="Reset distance">里程清零</span> <kbd>M</kbd></button></div>
+    <div id="progress"><div id="bar"></div></div>
+    <div id="status" class="hint"></div>
+   </div>
+  </div>
+ </details>
+ <nav id="tabs" aria-label="设置分类" data-en-label="Settings">
+  <button data-page="scene" aria-pressed="true" data-en="Scene">场景</button>
+  <button data-page="observe" aria-pressed="false" data-en="Observer">观测</button>
+  <button data-page="image" aria-pressed="false" data-en="Image">图像</button>
+  <button data-page="output" aria-pressed="false" data-en="Output">输出</button>
+  <button data-page="help" aria-pressed="false" aria-label="帮助" data-en-label="Help">?</button>
+ </nav>
+ <div id="pages">
+  <section id="scene">
+   <div class="section">
+    <h2 data-en="Spatial metric">空间度规</h2>
+    <div class="row"><label for="depth" data-en="Thickness">过渡厚度</label><input id="depth" type="range" min=".5" max="8" step=".1" value="2"><output id="thick" for="depth"></output></div>
+    <div class="row"><span data-en="Upper / lower">主世界 / 下界</span><output>80 m / 10 m</output></div>
+    <div class="row"><span data-en="Critical angle">临界角</span><output>7.18°</output></div>
+    <p data-en="Hiding a floor disables its collisions. Changing thickness resets distance.">隐藏地面会关闭地面碰撞。调整厚度会清零里程。</p>
+   </div>
+   <div class="section">
+    <h2 data-en="View presets">预设视点</h2>
+    <div class="buttonRow"><button data-view="1"><span data-en="Entrance">俯看入口</span> <kbd>2</kbd></button><button data-view="2"><span data-en="Lower world">下界</span> <kbd>3</kbd></button></div>
+    <div class="buttonRow"><button data-view="3"><span data-en="Transition">过渡层</span> <kbd>4</kbd></button><button data-view="4"><span data-en="Exit">出口</span> <kbd>5</kbd></button></div>
+    <p data-en="Changing views resets the clock and distance meter.">切换预设视点会重置时钟和里程。</p>
+   </div>
+  </section>
+  <section id="observe" hidden>
+   <div class="section">
+    <h2 data-en="Light and frequency">光速与频移</h2>
+    <div class="row"><label for="light" data-en="Light speed c / (m/s)">光速 c / (m/s)</label><input type="number" min="1" max="100" step="1" id="light" value="1"></div>
+    <div class="row"><label><input id="shift" type="checkbox"><span data-en="Frequency shift">频移着色</span><kbd>B</kbd></label></div>
+    <p data-en="The shift is visible in free flight.">自由飞行时可观察相对运动引起的频移。</p>
+   </div>
+   <div class="section">
+    <h2 data-en="Observer and distance">观者与里程</h2>
+    <div class="row"><span data-en="Horizontal factor">水平倍率</span><output data-read="hudS"></output></div>
+    <div class="row"><span data-en="Horizontal distance">水平路程</span><output data-read="walk"></output></div>
+    <div class="row"><span data-en="Path length">累计路程</span><output data-read="path"></output></div>
+    <div class="row"><span data-en="Upper displacement">上层位移</span><output data-read="offset"></output></div>
+    <div class="row"><span data-en="Position x">横坐标</span><output data-read="hudX"></output></div>
+    <div class="row"><span data-en="Height">高度</span><output data-read="hudZ"></output></div>
+    <div class="row"><span data-en="Speed">相机速度</span><output data-read="vel"></output></div>
+    <div class="row"><span data-en="Carried clock">随身钟</span><output data-read="clock"></output></div>
+   </div>
+  </section>
+  <section id="image" hidden>
+   <div class="section">
+    <h2 data-en="Real-time rendering">实时渲染</h2>
+    <div class="row"><label for="scale" data-en="Render scale">输出比例</label>
+     <select id="scale"><option value="auto" data-en="Auto">自动</option><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.5">150%</option></select>
+    </div>
+    <div class="row"><span data-en="Resolution">渲染分辨率</span><output id="readRes"></output></div>
+    <p data-en="Auto adjusts resolution during motion.">自动模式会根据相机运动调整渲染分辨率。</p>
+   </div>
+  </section>
+  <section id="output" hidden>
+   <h2 data-en="Still image">导出静帧</h2>
+   <div class="row"><span data-en="Image size">图像尺寸</span><output id="saveRes"></output></div>
+   <button id="save" class="wide" data-en="Save current view as PNG">保存当前画面 · PNG</button>
+   <p data-en="Saves the rendered scene without controls, readouts or reticle.">按当前渲染分辨率保存场景，不含界面、读数和准星。</p>
+  </section>
+  <section id="help" hidden>
+   <div class="section"><h2 data-en="Shortcuts">快捷键</h2>
+    <div class="controls">
+     <span data-en="Drag">左键拖动</span><span data-en="Turn and tilt">转向 / 俯仰</span>
+     <span><b class="key">W S</b> / <b class="key">A D</b></span><span data-en="Forward, back / left, right">前后 / 左右</span>
+     <span><b class="key">R F</b> / <b class="key">Q E</b></span><span data-en="Up, down / roll">升降 / 滚转</span>
+     <span data-en="Wheel">滚轮</span><span data-en="Speed / acceleration">调速度 / 加速度</span>
+     <span><b class="key">V</b> / <b class="key">X</b></span><span data-en="Switch mode / brake">切换相机模式 / 就地停止</span>
+     <span><b class="key">T / M</b></span><span data-en="Run demo / reset distance">穿越演示 / 里程清零</span>
+     <span><b class="key">G / B</b></span><span data-en="Upper floor / frequency shift">上层地面 / 频移着色</span>
+     <span><b class="key">H</b></span><span data-en="Cycle UI">分级隐藏界面</span>
+     <span><b class="key">1 – 5</b></span><span data-en="Select a view">切换视点</span>
+     <span><b class="key">Home</b></span><span data-en="Reset camera">相机复位</span>
+     <span><b class="key" data-en="Space">空格</b></span><span data-en="Pause / resume">暂停 / 继续</span>
+     <span data-en="Pinch and hold">双指张合</span><span data-en="Move forward / back">保持张开或合拢以进退</span>
+    </div>
+   </div>
+   <div class="section"><h2 data-en="Model">模型</h2>
+    <details><summary data-en="Distances and rays">两层的距离和光路</summary>
+   <p data-en="The purple frames lie 80 m apart along X in the upper world and 10 m apart below. They mark the openings that connect the two layers. Each block measures 1 local meter per side.">两座紫色门框在主世界沿 X 轴相距 80 米，在下界相距 10 米。门框是位置标记，从门下方的开口可以连续穿越。每块方块边长都是当地的 1 米。</p>
+   <div class="formula">ds² = −c²dt² + dz² + a²(dx² + dy²)
+u = −z / d　 (−d ≤ z ≤ 0)
+a = 8^(−u³(10 − 15u + 6u²))</div>
+   <p data-en="Turning off a ground layer hides its terrain and paving and disables their collisions. Frames, signs and trees stay visible.">取消地面勾选后，地形和铺路方块不再遮挡光线，也不再参与碰撞。门框、路标和树木继续显示。</p>
+   <p data-en="Above z = 0, a = 1. At or below z = −d, a = 1/8. Resting clocks run at the same rate throughout. Horizontal distance integrates a times the horizontal coordinate increment. Upper displacement is the horizontal coordinate distance from the starting point.">主世界 z ≥ 0 时 a = 1，下界 z ≤ −d 时 a = 1/8。静止钟在各层同速。水平路程按 a 乘以水平坐标增量的长度累加，上层位移是从起点到当前点的水平坐标距离。</p>
+   <p data-en="Rays follow the past light cone. For angle θ from vertical, a sin θ is conserved. Downward rays from the upper world turn back at angles greater than 7.18°. Try view 2. Blocks can obscure the path.">光线按过去光锥追踪。与竖直方向的夹角 θ 满足 a sin θ 守恒。主世界往下看的光线偏离竖直超过 7.18° 就会折返。可在视点 2 观察，遮挡取决于方块位置。</p>
+   <p data-en="Both modes use the camera’s own forward, lateral and vertical axes. Static mode steps between resting observers with spatial parallel transport. Flight applies thrust in proper time and follows timelike geodesics when released. The camera uses Fermi–Walker transport. Collisions remove normal velocity. Frequency shifts from relative motion use three color bands.">两个模式都沿相机自身的前后、左右、上下轴控制。静态切换逐点选取静止观者，朝向沿空间路径平行输运。自由飞行按随身钟施加推力，松键走类时测地线，朝向按费米–沃克输运。碰撞只消去法向速度。频移按相对运动计算，以三波段近似显示。</p>
+   <p data-en="The demo controls the route and view. Drag to take over the view. Movement keys, T or X stop the demo. Changing the transition thickness resets distance readings.">演示自动控制路线和朝向，可拖动接管视角。移动键、T 或 X 结束演示。改动过渡厚度会重置里程。</p>
+  </details>
+   </div>
+  </section>
+ </div>
+</aside>
+<div id="hud">
+ <div><div class="hudLabel" data-en="Horizontal factor">水平倍率</div><div id="hudS" class="hudValue"></div><div id="hudZ" class="hudSmall"></div></div>
+ <div><div class="hudLabel" data-en="Horizontal path">水平路程</div><div class="hudValue" id="walk"></div><div class="hudSmall" id="path"></div></div>
+ <div><div class="hudLabel" data-en="Upper displacement">上层位移</div><div class="hudValue roomColor" id="offset"></div><div class="hudSmall" id="hudX"></div></div>
+ <div class="slim"><div class="hudLabel" data-en="Speed">相机速度</div><div class="hudValue" id="vel"></div><div class="hudSmall" id="clock"></div></div>
+ <div class="optionalHud"><div class="hudLabel" data-en="Rendering">渲染</div><div class="hudValue" id="hudFps"></div><div class="hudSmall" id="hudRes"></div></div>
+</div>
+<footer id="footer"><button id="full" data-en="Fullscreen">全屏</button><button id="hide" data-en="Hide · H">隐藏 · H</button></footer>
+<button id="show" data-en="Show panel">显示面板</button>
+<div id="crosshair"></div><div id="toast" role="status"></div>
+<pre id="fail" hidden></pre>
+
+<script id="ray" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+precision highp usampler3D;
+uniform usampler3D terrain;
+uniform highp sampler2D paths;
+uniform sampler2D letters;
+uniform vec2 size;
+uniform vec3 eye,momentum;
+uniform mat3 basis;
+uniform float focal,thickness,scaleAt,crit2,roomTime,invC;
+uniform bool shifted,upper,lower;
+out vec4 color;
+const int N=40;
+const float FAR=165.;
+struct Hit{vec3 pos;vec3 normal;vec3 ray;ivec3 cell;int id;bool low;float len;};
+float hash(vec3 p){
+ p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);
+ return fract((p.x+p.y)*p.z);
+}
+uvec2 cellAt(ivec3 i,bool low){
+ if(i.z<0||i.z>=N)return uvec2(0);
+ uvec2 voxel=texelFetch(terrain,ivec3(i.x&255,i.y&127,i.z+(low?N:0)),0).rg;
+ if(voxel.x>=128u&&!(low?lower:upper))return uvec2(0);
+ voxel.x&=127u;
+ return voxel;
+}
+vec4 veil;
+void portal(vec3 p,float time){
+ vec2 q=floor(p.yz*16.)/16.;
+ float w=sin(q.x*5.+time*2.+sin(q.y*4.-time))+cos(q.y*6.+time*1.7+q.x*3.);
+ float dotLight=step(.975,hash(vec3(q.x,floor(q.y*12.-time*6.),13.)));
+ vec3 col=mix(vec3(.27,.03,.73),vec3(.86,.43,1.),.48+.22*w)+.4*dotLight;
+ float a=.34+.07*w+.27*dotLight;
+ veil+=vec4(col,1.)*a*(1.-veil.a);
+}
+// One straight segment in the orthonormal coordinates of either flat slab.
+// A miss at the inner boundary hands the same ray to the layer transfer.
+bool flatSegment(vec3 o,vec3 d,bool low,float traveled,out Hit hit){
+ ivec3 cell=ivec3(floor(o));
+ if(cell.z==N&&d.z<0.)cell.z=N-1;
+ if(cell.z<0&&d.z>0.)cell.z=0;
+ ivec3 stepD=ivec3(sign(d));
+ vec3 delta=vec3(d.x==0.?FAR+1.:abs(1./d.x),d.y==0.?FAR+1.:abs(1./d.y),d.z==0.?FAR+1.:abs(1./d.z));
+ vec3 edge=vec3(cell)+step(vec3(0.),d);
+ vec3 next=mix(abs(edge-o)*delta,vec3(FAR+1.),equal(d,vec3(0.)));
+ vec3 normal=vec3(0.,0.,low?1.:-1.);
+ float t=0.;
+ for(int i=0;i<294;i++){
+   if(t>FAR)break;
+   if(cell.z<0 || cell.z>=N){
+     if((cell.z<0)!=low)return false;
+     break;
+   }
+   int block=int(cellAt(cell,low).x);
+   if(block==9){
+     if(d.x!=0.){
+       float s=(float(cell.x)+.17-o.x)/d.x;
+       if(s>=t&&s<min(next.x,min(next.y,next.z)))portal(o+s*d,roomTime-(s+traveled)*invC);
+     }
+   }else if(block!=0){
+     hit=Hit(o+d*t,normal,d,cell,block,low,t+traveled);return true;
+   }
+   if(next.x<min(next.y,next.z)){
+     t=next.x;next.x+=delta.x;cell.x+=stepD.x;normal=vec3(-stepD.x,0,0);
+   }else if(next.y<next.z){
+     t=next.y;next.y+=delta.y;cell.y+=stepD.y;normal=vec3(0,-stepD.y,0);
+   }else{
+     t=next.z;next.z+=delta.z;cell.z+=stepD.z;normal=vec3(0,0,-stepD.z);
+   }
+ }
+ hit=Hit(o,d,d,cell,0,low,traveled);return true;
+}
+vec2 lookup(int row,float x){
+ int n=textureSize(paths,0).x;
+ float s=clamp(x*float(n)-.5,0.,float(n-1));
+ int i=min(int(s),n-2);
+ return mix(texelFetch(paths,ivec2(i,row),0).rg,texelFetch(paths,ivec2(i+1,row),0).rg,s-float(i));
+}
+Hit trace(vec3 d){
+ Hit hit;
+ vec2 xy=eye.xy;
+ float len=0.;
+ bool low=eye.z<=-thickness;
+ if(eye.z>=0.||low){
+   float z=low?eye.z+thickness:eye.z;
+   vec3 o=vec3(xy*scaleAt+.5,low?z+float(N):z);
+   if(flatSegment(o,d,low,0.,hit))return hit;
+   len=-z/d.z;
+   xy+=d.xy*(len/scaleAt);
+ }
+ // Horizontal covector B = a * n_xy. Use the cosine at the upper and
+ // lower ends, evaluating the critical test with the better-conditioned
+ // pair of components to avoid cancellation near either pole.
+ vec2 B=d.xy*scaleAt;
+ float m=abs(d.z);
+ float gap=crit2>.5 ? (64.*dot(B,B)-1.)*(1./64.)/(scaleAt*scaleAt) : crit2-m*m;
+ bool down=d.z<0.,pass=down&&gap<0.;
+ float outZ=pass?-sqrt(-gap)*8.*scaleAt:length(vec2(sqrt(1.-scaleAt*scaleAt),m*scaleAt));
+ vec2 data;
+ if(!down)data=lookup(0,sqrt(m));
+ else if(pass)data=lookup(1,sqrt(-outZ));
+ else data=lookup(2,m/(m+sqrt(gap)));
+ xy+=B*(thickness*data.x);len+=thickness*data.y;
+ vec3 dir=vec3(pass?B*8.:B,outZ);
+ vec3 start=vec3(xy*(pass?.125:1.)+.5,pass?float(N):0.);
+ flatSegment(start,dir,pass,len,hit);
+ return hit;
+}
+
+vec3 sky(vec3 v,float len,bool low){
+ if(low)return mix(vec3(.36,.052,.036),vec3(.98,.28,.055),.42*(1.-abs(v.z)));
+ vec3 sun=normalize(vec3(.87,.46,.36));
+ float s=dot(v,sun);
+ vec3 bg=mix(vec3(.79,.912,.97),vec3(.095,.43,.87),sqrt(abs(v.z)));
+ bg+=vec3(.32,.193,.068)*pow(max(0.,s),16.);
+ if(v.z>.04){
+   vec2 uv=(v.xy/v.z-sun.xy/sun.z)*vec2(.5,1.);
+   if(max(abs(uv.x),abs(uv.y))<.26)bg=vec3(1.,.99,.81);
+   vec2 p=floor((v.xy/v.z*27.+eye.xy*.18)*.25);
+   float density=hash(vec3(floor(p/vec2(4.,2.)),42.))+.34*hash(vec3(p,64.));
+   if(density>1.)bg=mix(bg,vec3(.967,.986,1.),smoothstep(.04,.32,v.z)*.87);
+ }
+ return mix(bg,vec3(.65,.805,.90),1.-exp(-len*.003));
+}
+vec3 shade(Hit h){
+ if(h.id==0)return sky(h.ray,h.len,h.low);
+ int id=h.id;
+ vec3 p=h.pos,n=h.normal,cell=vec3(h.cell);
+ vec3 ax=abs(n.x)>.5?vec3(0,1,0):vec3(1,0,0);
+ vec3 ay=abs(n.z)>.5?vec3(0,1,0):vec3(0,0,1);
+ vec2 uv=vec2(dot(p-cell,ax),dot(p-cell,ay));
+ float time=roomTime-h.len*invC;
+ vec2 q=floor(uv*16.);
+ float f=hash(vec3(q,hash(cell)*91.)),g=hash(vec3(floor(q*.5),hash(cell)*51.));
+ float grain=(f-.5)*.19+(g-.5)*.22+(hash(cell)-.5)*.14;
+ grain*=1.-smoothstep(11.,38.,h.len)*.84;
+ vec3 c=vec3(.44,.5,.54);float emit=0.;
+ if(id==1||id==2){
+   float fringe=.73+.15*hash(vec3(floor(q.x*.5),cell.xz));
+   if(id==1&&(n.z>.5||(n.z==0.&&uv.y>fringe)))c=mix(vec3(.26,.565,.136),vec3(.52,.76,.19),.5+.4*sin(cell.y*.45+cell.x*.25));
+   else c=mix(vec3(.365,.208,.119),vec3(.55,.34,.21),f*.75);
+ }else if(id==3)c=vec3(.48,.514,.544);
+ else if(id==4){
+   c=vec3(.44,.29,.14)*(.77+.37*hash(vec3(q.x,cell.xy)));
+   if(n.z!=0.)c=vec3(.72,.537,.325)*(.84+.16*sin(1.7*max(abs(q.x-8.),abs(q.y-8.))));
+ }else if(id==5)c=mix(vec3(.092,.353,.116),vec3(.376,.651,.156),g*.89);
+ else if(id==6)c=vec3(.93,.839,.585);
+ else if(id==7){
+   float ripple=sin(time+q.x*.45+cell.x*3.+sin(q.y*.8-time));
+   c=vec3(.038,.46,.77)+.04*ripple+.12*step(.89,ripple)*f;
+   c=mix(c,vec3(.66,.855,.973),.5*pow(1.-abs(h.ray.z),4.));emit=.24;
+ }else if(id==8){
+   c=mix(vec3(.062,.046,.112),vec3(.235,.15,.315),g*g);
+   if(f>.986)c+=vec3(.24,.08,.4);
+   emit=.09;
+ }else if(id==10){
+   c=mix(vec3(.31,.075,.56),vec3(.9,.42,1.),smoothstep(.2,.74,g));emit=.97;
+ }else if(id==11||id==19){
+   c=id==11?vec3(.772,.566,.321):vec3(.96,.792,.418);
+   if(mod(q.y,4.)==0.)c*=.77;
+ }else if(id==12){
+   float a=.46+.23*sin(q.x*.58+time*1.5+2.*sin(q.y*.42+time))+.29*g;
+   c=mix(vec3(.78,.095,.012),vec3(1.22,.91,.15),smoothstep(.31,.96,a));emit=1.;
+ }else if(id==13||id==20){
+   c=id==13?vec3(.254,.196,.23):vec3(.41,.308,.284);
+   if(min(min(q.x,q.y),min(15.-q.x,15.-q.y))<.01)c*=.63;
+ }else if(id==14)c=mix(vec3(.262,.066,.085),vec3(.548,.134,.093),g);
+ else if(id==15){c=mix(vec3(.951,.419,.038),vec3(1.27,1.09,.64),g);emit=1.;}
+ else if(id==16)c=mix(vec3(.44,.027,.07),vec3(.85,.12,.088),f);
+ else if(id==17)c=vec3(.34,.116,.15)*(.84+.41*hash(vec3(q.x,cell.xy)));
+ else if(id==18){c=mix(vec3(.038,.307,.315),vec3(.079,.796,.708),g);emit=.49;}
+ else if(id>=24){
+   c=vec3(.074,.084,.146);
+   vec2 a=vec2((float(id-24)+(n.x<0.?1.-uv.x:uv.x))/9.,1.-uv.y);
+   float letter=textureLod(letters,a,log2(1.+h.len*.13)).a*abs(n.x);
+   c+=vec3(.99,.837,.47)*letter;emit=.95;
+ }
+ c*=1.+grain;
+ ivec3 openCell=h.cell+ivec3(n);
+ vec2 s=step(.5,uv)*2.-1.;
+ ivec3 A=ivec3(ax*s.x),B=ivec3(ay*s.y);
+ vec2 nearEdge=smoothstep(.16,.50,abs(uv-.5));
+ float ao=1.-.19*nearEdge.x*float(cellAt(openCell+A,h.low).x>0u)
+            -.19*nearEdge.y*float(cellAt(openCell+B,h.low).x>0u)
+            -.12*nearEdge.x*nearEdge.y*float(cellAt(openCell+A+B,h.low).x>0u);
+ float glow=float(cellAt(openCell,h.low).y)/13.;
+ vec3 light;
+ if(h.low){
+   light=vec3(.64,.47,.48)*(.92+.18*n.z-.13*n.y)+vec3(.8,.52,.27)*glow*glow;
+ }else{
+   vec3 sun=normalize(vec3(.87,.46,1.04));
+   float lit=max(0.,dot(n,sun));
+   if(lit>0.){
+     for(int i=1;i<=14;i++){
+       int a=int(cellAt(ivec3(floor(p+n*.01+sun*(float(i)*.63))),false).x);
+       if(a>0&&a!=9){lit*=.16;break;}
+     }
+   }
+   light=vec3(.692,.76,.847)*(.97+.12*n.z-.114*n.y)+vec3(.44,.387,.272)*lit;
+   light+=vec3(.38,.041,.76)*glow*glow;
+   if(n.z<0.&&h.cell.z==0)light+=vec3(.21,.048,.14);
+ }
+ c*=mix(ao*light,vec3(1.),emit);
+ vec3 fog=h.low?vec3(.66,.134,.065):vec3(.66,.842,.952);
+ float mist=h.len*(h.low?.031:.007);
+ return mix(c,fog,1.-exp(-mist*mist));
+}
+// The boosted past null tangent has K^0 = -gamma + p.n in the room.
+// Rationalize gamma - p.n for forward directions to avoid cancellation.
+float receivedRatio(vec3 n){
+ float g=sqrt(1.+dot(momentum,momentum)), b=dot(momentum,n);
+ vec3 side=cross(momentum,n);
+ return (b>0.?(g+b)/(1.+dot(side,side)):1./(g-b));
+}
+// Approximate the material RGB by three bands. Map shifted wavelengths
+// to display primaries, including their endpoint colors outside the gamut.
+vec3 band(float nm){
+ float red=smoothstep(535.,630.,nm), blue=1.-smoothstep(455.,535.,nm);
+ return vec3(red,1.-red-blue,blue);
+}
+float peak(vec3 rgb){return max(max(rgb.r,rgb.g),rgb.b);}
+float tone(vec3 rgb){return mix(dot(rgb,vec3(.299,.587,.114)),peak(rgb),.35);}
+vec3 shiftRGB(vec3 rgb,float D){
+ vec3 nm=vec3(630.,535.,455.)/D;
+ vec3 shifted=rgb.r*band(nm.r)+rgb.g*band(nm.g)+rgb.b*band(nm.b);
+ // Preserve shading and markings instead of adding a beaming model.
+ float m=peak(shifted);
+ if(m<=0.)return rgb;
+ vec3 hue=shifted/m;
+ float t=tone(rgb),u=tone(hue);
+ vec3 display=(t<=u || u>=1.) ? hue*(t/u) : mix(hue,vec3(1.),(t-u)/(1.-u));
+ // Retain a little material color when all bands leave the visible range.
+ return mix(rgb,display,.8);
+}
+void main(){
+ vec2 xy=(2.*gl_FragCoord.xy-size)/size.y;
+ vec3 n=basis*normalize(vec3(xy*focal,1.));
+ float gamma=sqrt(1.+dot(momentum,momentum));
+ vec3 ray=normalize(n+momentum*(dot(momentum,n)/(1.+gamma)-1.));
+ veil=vec4(0.);
+ Hit h=trace(ray);
+ vec3 c=shade(h)*(1.-veil.a)+veil.rgb;
+ if(shifted)c=shiftRGB(c,receivedRatio(n));
+ c*=1.-.11*dot(xy,xy)/(1.+dot(xy,xy));
+ color=vec4(c,1.);
+}
+</script>
+<script>
+'use strict';
+let english=false;
+const tr=(zh,en)=>english?en:zh;
+const $=id=>document.getElementById(id),canvas=$('room');
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
+const mul=(a,k)=>a.map(v=>v*k),unit=a=>mul(a,1/Math.hypot(...a));
+const linear=(a,b,c,d)=>a.map((x,i)=>x*c+b[i]*d);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const zero=()=>[0,0,0], gamma=p=>Math.hypot(1,...p);
+const inputVector=(s,u)=>s[2].map((v,i)=>v*u[0]+s[3][i]*u[1]+s[4][i]*u[2]);
+
+const W=256,Y=128,N=40,SZ=W*Y*N,blocks=new Uint8Array(SZ*2), lightMap=new Uint8Array(blocks.length);
+function key(x,y,k,low){return (x&255)+((y&127)<<8)+(k<<15)+(low?SZ:0);}
+const ground=new Uint8Array(blocks.length),visible=[true,true];
+function generate(){
+ let seed=1663;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(const low of [false,true]){
+   let base=128;
+   const put=(x,y,z,id,isBase=base)=>{
+     const k=z+(low?N:0);
+     if(k>=0&&k<N){const i=key(x,y,k,low);blocks[i]=id;ground[i]=isBase;}
+   };
+   const top=new Int32Array(W*Y);
+   const get=(x,y)=>top[(x&255)+((y&127)<<8)];
+   const D=low?10:80;
+   for(let y=-64;y<64;y++)for(let x=-96;x<160;x++){
+     const dist=Math.hypot(Math.max(-x,0,x-D),y);
+     const a=Math.sin(x*.113+y*.07)+Math.cos(y*.217-x*.04)+.55*Math.sin(x*.44-y*.34)+.23*Math.cos(x*1.7+y*.63);
+     const rim=Math.max(0,(dist-12)*.52);
+     if(low){
+       const road=dist<=1.8;
+       let z=road?-7:dist<=3.2?-9:Math.min(-2,Math.round(-9.3+1.44*a+rim*.42));
+       const lava=z< -8;
+       z=Math.max(-8,z);
+       for(let j=-14;j<z;j++)put(x,y,j,j===z-1&&lava?12:j===z-1&&road?((y===0||x%5===0)?20:13):random()<.18?13:14);
+       top[(x&255)+((y&127)<<8)]=lava?-100:z;
+       if(dist>6&&a+rim*.4>1.28){
+         const h=Math.floor((a+rim*.4-1.28)*2.35+random()*1.2);
+         for(let j=1;j<=h&&j<=8;j++)put(x,y,-j,random()<.08?15:14,0);
+       }
+     }else{
+       const hole=Math.min(Math.hypot(x,y),Math.hypot(x-D,y));
+       const river=Math.abs(y-10-2.8*Math.sin(x*.22))<3.2;
+       const road=dist<2.2;
+       let z=Math.max(1,Math.min(26,Math.round(1+Math.max(0,Math.min(1,(dist-4)/9))*(a*3.1+rim*.8+1.45))));
+       if(river||x<0&&x> -16&&Math.abs(y)<8)z=1;
+       const open=hole<2.9;
+       if(open)z=0;
+       for(let j=0;j<z;j++){
+         let block=j===z-1?1:j>=z-3?2:3;
+         if(j===z-1){
+           if(river)block=7;
+           else if(Math.abs(y-10-2.8*Math.sin(x*.22))<4.4)block=6;
+           if(road)block=y===0&&x%2===0?19:11;
+           if(hole<3.7)block=8;
+           if(hole<3.7&&x%3===0)block=10;
+         }
+         put(x,y,j,block);
+       }
+       top[(x&255)+((y&127)<<8)]=river?0:z;
+     }
+   }
+   base=0;
+   for(let i=0;i<(low?580:1050);i++){
+     const x=Math.floor(random()*W)-96,y=Math.floor(random()*Y)-64,z=get(x,y);
+     const dist=Math.hypot(Math.max(-x,0,x-D),y);
+     if((!low&&x<0&&x> -17&&Math.abs(y)<8)||dist<4.7||z< -15||(!low&&!z))continue;
+     if(!low){
+       const h=Math.floor(4+random()*4);
+       for(let j=0;j<h;j++)put(x,y,z+j,4);
+       for(let k=-2;k<=1;k++)for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)
+         if(Math.abs(a)+Math.abs(b)+(k>0?2:k===0?1:0)<=3+(random()<.24?1:0))
+           put(x+a,y+b,z+h+k,5);
+     }else{
+       const h=1+Math.floor(random()*5);
+       const type=random()<.35?18:16;
+       for(let j=0;j<h;j++)put(x,y,z+j,17);
+       for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)
+         put(x+a,y+b,z+h,random()<.2?15:type);
+       put(x,y,z+h+1,type);
+     }
+   }
+   if(low){
+     for(let i=0;i<105;i++){
+       const x=Math.floor(random()*100)-46, y=Math.floor(random()*90)-45;
+       if(Math.hypot(Math.max(-x,0,x-D),y)<5)continue;
+       for(let j=-1;j>=-9;j--)put(x,y,j,12);
+     }
+     for(let x=-7;x<=19;x++)for(let y of [-3,3]){
+       for(let z=-9;z< -7;z++)put(x,y,z,12,128);
+       if(x%4===1){put(x,y,-7,13);put(x,y,-6,15);}
+     }
+   }
+   for(const x of [-1,D-1]){
+     const bottom=low?-7:0;
+     for(let y=-2;y<=2;y++)for(let z=bottom;z<=bottom+5;z++){
+       if(Math.abs(y)===2||z===bottom+5)put(x,y,z,8);
+       else if(z>=bottom+1||low)put(x,y,z,9);
+     }
+     put(x,0,bottom+5,x===-1?24:25);
+     for(let y of [-2,2]){put(x,y,bottom+5,10);put(x,y,bottom,10);}
+   }
+   if(!low)for(let x=10;x<80;x+=10){
+     for(let y of [-2,2]){put(x,y,1,3);put(x,y,2,25+x/10);}
+   }
+ }
+ // Local emission spreads through empty voxel faces. Precompute once.
+ const queue=new Int32Array(blocks.length*2);
+ let h=0,t=0;
+ for(let i=0;i<blocks.length;i++){
+   const v=blocks[i],b=v===15||v===12?13:v===9||v===10?8:0;
+   if(b){lightMap[i]=b;queue[t++]=i;}
+ }
+ while(h<t){
+   const i=queue[h++], l=lightMap[i]-1;
+   if(!l)continue;
+   const x=i&255,y=(i>>8)&127,k=(i>>15)%N;
+   for(let n=0;n<6;n++){
+     if((n===4&&k===0)||(n===5&&k===N-1))continue;
+     const q=i+(n===0?(x===0?255:-1):n===1?(x===255?-255:1):n===2?(y===0?32512:-256):n===3?(y===127?-32512:256):n===4?-32768:32768);
+     if(!blocks[q]&&lightMap[q]<l){lightMap[q]=l;queue[t++]=q;}
+   }
+ }
+}
+function upload(){
+ generate();
+ const data=new Uint8Array(2*blocks.length);
+ for(let i=0;i<blocks.length;i++){data[i*2]=blocks[i]|ground[i];data[i*2+1]=lightMap[i];}
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_3D,gl.createTexture());
+ gl.texImage3D(gl.TEXTURE_3D,0,gl.RG8UI,W,Y,2*N,0,gl.RG_INTEGER,gl.UNSIGNED_BYTE,data);
+ for(const u of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,u,gl.NEAREST);
+ gl.uniform1i(loc.terrain,0);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RG32F,TABLE,3);
+ for(const u of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,u,gl.NEAREST);
+ gl.uniform1i(loc.paths,1);
+ const atlas=document.createElement('canvas');atlas.width=1152;atlas.height=128;
+ const ctx=atlas.getContext('2d');ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';
+ ['A','B','10','20','30','40','50','60','70'].forEach((str,i)=>{
+   ctx.font='bold '+(i<2?100:82)+'px Arial';ctx.fillText(str,64+128*i,69);
+ });
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.uniform1i(loc.letters,2);
+}
+
+// Unit-depth layer. Store (integral du/(a² w), integral du/w), with
+// w=|dz/ds|. Multiply the first component by the conserved horizontal
+// covector, and both by d. Rotational symmetry reduces every frame to 3 rows.
+const L=Math.log(8), F=u=>u*u*u*(10+u*(6*u-15));
+const depth=z=>Math.min(1,Math.max(0,-z/thickness));
+const metric=z=>Math.exp(-L*F(depth(z)));
+const TABLE=1536, cache=new Float32Array(TABLE*3*2);
+let lastU=-1;
+// Inverse of F on [0,1]. Desingularize its cubic ends before interpolation.
+const inv=new Float64Array(4097);
+for(let j=0;j<inv.length;j++){
+ const u=.5*j/4096;
+ inv[j]=Math.cbrt(2*F(u));
+}
+function inverseHalf(f){
+ const x=Math.cbrt(2*f);
+ let j=Math.min(4095,Math.floor(x*4096));
+ // Half-interval monotone search only during atlas preparation.
+ let lo=0,hi=4096;
+ while(hi-lo>1){j=(lo+hi)>>1;if(inv[j]>x)hi=j;else lo=j;}
+ const u=(lo+(x-inv[lo])/(inv[hi]-inv[lo]))/8192;
+ return u===0?0:u+(f-F(u))/(30*u*u*(1-u)*(1-u));
+}
+const inverseF=f=>f>.5?1-inverseHalf(1-f):inverseHalf(f);
+// 20-point Gauss-Legendre nodes, transformed by u = end - span*t³.
+// This change of variable cancels the integrable turning singularity.
+const gx=[.07652652113349733,.2277858511416451,.37370608871541955,.5108670019508271,.636053680726515,.7463319064601508,.8391169718222188,.912234428251326,.9639719272779138,.9931285991850949],
+ gw=[.15275338713072585,.14917298647260375,.14209610931838204,.1316886384491766,.11819453196151842,.10193011981724044,.08327674157670475,.06267204833410906,.04060142980038694,.01761400713915212];
+const nodes=[],weights=[];
+for(let i=0;i<10;i++)for(let sign of [-1,1]){
+ const t=(1+sign*gx[i])*.5;nodes.push(t*t*t);weights.push(1.5*gw[i]*t*t);
+}
+function integral(lo,hi,w2,index){
+ const span=hi-lo;
+ if(span===0)return;
+ const end2=Math.exp(2*L*F(hi));
+ let dx=0,ds=0;
+ for(let j=0;j<nodes.length;j++){
+   const delta=span*nodes[j], x=hi-delta;
+   // Exact Taylor polynomial F(hi)-F(hi-delta), factored at the endpoint.
+   const q=hi*(1-hi),k=2*hi-1;
+   const df=delta*(30*q*q+delta*(30*q*k+delta*(10-60*q+delta*(15*k+6*delta))));
+   const r=-Math.expm1(-2*L*df);
+   const weight=weights[j]/Math.sqrt(w2+(1-w2)*r);
+   dx+=weight*(1-r);ds+=weight;
+ }
+ cache[index]+=dx*span*end2;cache[index+1]+=ds*span;
+}
+function transfer(u){
+ if(u===lastU)return false;
+ lastU=u;cache.fill(0);
+ const fu=F(u), critical2=-Math.expm1(-2*L*F(1-u));
+ for(let i=0;i<TABLE;i++){
+   // Each row uses the vertical direction cosine at its deepest endpoint.
+   const t=(i+.5)/TABLE,w2=t*t*t*t;
+   if(u>0)integral(0,u,w2,2*i);
+   if(u<1){
+     integral(u,1,w2,2*(TABLE+i));
+     const m2=critical2*t*t/(t*t+(1-t)*(1-t));
+     const turn=inverseF(fu-Math.log1p(-m2)/(2*L));
+     const j=2*(2*TABLE+i);
+     integral(0,turn,0,j);integral(u,turn,0,j);
+   }
+ }
+ return true;
+}
+
+let sim,origin,watch=0,c=1,speed=3.6,thrust=2,thickness=2;
+let isFree=false,paused=false,dirty=true,demo=null,done=false,keys=new Set(),pointers=new Map(),pinch=0;
+const middle=()=>-thickness-5.5, height=()=>thickness+8;
+function orient(yaw,pitch){
+ const a=Math.cos(yaw),b=Math.sin(yaw),co=Math.cos(pitch),si=Math.sin(pitch);
+ sim[2]=[b,-a,0];sim[3]=[-a*si,-b*si,co];sim[4]=[a*co,b*co,si];dirty=true;
+}
+function orthogonal(s){
+ s[4]=unit(s[4]);s[2]=unit(cross(s[4],s[3]));s[3]=cross(s[2],s[4]);return s;
+}
+function turn(i,j,a){
+ if(!a)return;
+ const x=sim[i],y=sim[j],cs=Math.cos(a),sn=Math.sin(a);
+ sim[i]=linear(x,y,cs,sn);sim[j]=linear(y,x,cs,-sn);dirty=true;
+}
+function look(yaw,pitch,roll=0){
+ turn(4,2,yaw);turn(4,3,pitch);turn(2,3,roll);orthogonal(sim);
+}
+
+function resetMeter(){origin=sim[0].slice();sim[5][1]=sim[5][2]=0;done=false;dirty=true;}
+function shot(i){
+ $('scenePreset').value=String(i);
+ const views=[[-9,-3.2,4.15,.27,-.15,79],[0,0,2.5,0,-Math.PI/2,56],[.2,0,middle(),0,.035,96],
+ [0,0,-thickness*.52,0,-1.17,106],[80,0,2.5,Math.PI,-.12,90]];
+ const [x,y,z,yaw,pitch,fov]=views[i];
+ isFree=paused=false;demo=null;keys.clear();watch=0;
+ sim=[[x,y,z],zero(),null,null,null,[0,0,0]];orient(yaw,pitch);
+ $('fov').value=fov;syncAngle();resetMeter();syncMode();announce('');
+ if(innerWidth<=610)hide(1);
+}
+// In the local static tetrad p = gamma beta. Omega is the spatial
+// connection on all three axes. Only proper thrust contributes a boost.
+function rhs(s,cmd,lock){
+ const u=depth(s[0][2]),a=Math.exp(-L*F(u)),k=30*L*u*u*(1-u)*(1-u)/thickness;
+ const p=s[1],g=gamma(p),input=inputVector(s,cmd);
+ // Commands are components in the transported right/up/forward triad.
+ const v=isFree?mul(p,c):mul(input,speed);
+ for(let i=0;i<3;i++)if(v[i]*lock[i]>0)v[i]=0;
+ const omega=e=>[-k*v[0]*e[2],-k*v[1]*e[2],k*(v[0]*e[0]+v[1]*e[1])];
+ const acc=isFree?mul(input,thrust/c):zero();
+ const dp=isFree?add(add(acc,p,dot(p,acc)/(1+g)),omega(p)):zero();
+ for(let i=0;i<3;i++)if(dp[i]*lock[i]>0)dp[i]=0;
+ const boost=isFree?add(dp,omega(p),-1):zero();
+ const axes=s.slice(2,5).map(e=>isFree?add(omega(e),linear(p,boost,dot(boost,e)/(1+g),-dot(p,e)/(1+g))):omega(e));
+ return [[v[0]/a,v[1]/a,v[2]],dp,...axes,[g,Math.hypot(v[0],v[1]),Math.hypot(...v)]];
+}
+const stageAt=(s,d,h)=>s.map((v,i)=>add(v,d[i],h));
+function rk(s,u,h,lock){
+ const a=rhs(s,u,lock), b=rhs(stageAt(s,a,h/2),u,lock);
+ const c=rhs(stageAt(s,b,h/2),u,lock),d=rhs(stageAt(s,c,h),u,lock);
+ const sample=t=>{
+   const l=t*(1+t*(-1.5+2*t/3)),m=t*t*(1-2*t/3),n=t*t*(2*t/3-.5);
+   return s.map((v,i)=>v.map((x,j)=>x+h*(l*a[i][j]+m*(b[i][j]+c[i][j])+n*d[i][j])));
+ };
+ return {end:sample(1),sample};
+}
+function impact(s,n){
+ if(!isFree)return;
+ const p=s[1],b=dot(p,n);
+ if(b<=0)return;
+ const m=Math.hypot(1,b),q=mul(add(p,n,-b),1/m);
+ const t=mul(cross(q,n),b/(1+gamma(p)+gamma(q)+m));
+ const a=2/(1+dot(t,t));
+ for(let i=2;i<=4;i++){
+   const u=cross(t,s[i]);s[i]=add(s[i],add(u,cross(t,u)),a);
+ }
+ s[1]=q;
+}
+
+// Intersect one short step with voxel faces in order. All solid faces
+// live in the flat slabs. The metric interfaces are themselves grid planes.
+const gap=.00012;
+function solid(x){
+ const z=x[2],low=z<=-thickness;
+ if(z<0&&!low)return false;
+ const j=Math.floor(low?N+z+thickness:z);
+ if(j<0)return true;
+ if(j>=N)return false;
+ const a=low?.125:1, i=key(Math.floor(x[0]*a+.5),Math.floor(x[1]*a+.5),j,low),id=blocks[i];
+ if(ground[i]&&!visible[+low])return false;
+ return !!id&&id!==9;
+}
+function constraints(x){
+ let lock=zero();
+ if(x[2]<-gap*2&&x[2]>-thickness+gap*2)return lock;
+ const local=x[2]<=-thickness+gap*2?8:1;
+ for(let i=0;i<3;i++)for(let sign of [-1,1]){
+   const test=x.slice();test[i]+=sign*gap*1.5*(i===2?1:local);
+   if(solid(test))lock[i]=sign;
+ }
+ return lock;
+}
+function hitStep(x,k){
+ const y=k.end[0],low=x[2]<=-thickness, m=low?8:1,events=[];
+ if(x[2]<0&&y[2]<0&&x[2]>-thickness&&y[2]>-thickness)return [k.end,1];
+ for(let i=0;i<3;i++){
+   const dx=y[i]-x[i];
+   if(!dx)continue;
+   const s=Math.sign(dx), h=i===2?1:m;
+   const q=i===2?(low?-thickness:0):h*.5;
+   let face=q+s*h*(1+Math.floor((x[i]-q)*s/h));
+   if(i===2&&x[i]<0&&x[i]>-thickness)face=s>0?0:-thickness;
+   const f=(face-x[i])/dx;
+   if(f>0&&f<=1)events.push([f,i,s,face,h]);
+ }
+ events.sort((a,b)=>a[0]-b[0]);
+ for(const [t,i,s,face,h] of events){
+   const q=k.sample(t),v=q[0];
+   v[i]=face+s*gap*h;
+   if(!solid(v))continue;
+   v[i]=face-s*gap*h;
+   const n=zero();n[i]=s;impact(q,n);
+   return [q,t];
+ }
+ return [k.end,1];
+}
+function advance(dt,cmd){
+ let rem=dt;
+ if(!isFree&&!dot(cmd,cmd)){sim[5][0]+=dt;return;}
+ while(rem>1e-12){
+   const g=gamma(sim[1]),rate=isFree?g*c:speed,z=sim[0][2];
+   const inside=z<.17&&z> -thickness-.17;
+   const h=Math.min(rem,.016,(inside?.014*thickness:.135)/rate,isFree?.045*c/thrust:Infinity);
+   const lock=constraints(sim[0]);
+   const k=rk(sim,cmd,h,lock),[q,t]=hitStep(sim[0],k);
+   sim=orthogonal(q);rem-=h*t;
+ }
+ dirty=true;
+}
+function startDemo(){
+ if(demo){stopDemo();return;}
+ shot(1);demo={d:0,auto:true};syncMode();
+}
+function stopDemo(){demo=null;syncMode();}
+function guide(dt){
+ const h=height(),all=2*h+10;
+ const t=demo.d=Math.min(all,demo.d+dt*speed);
+ const m=Math.min(10,Math.max(0,t-h));
+ sim[0]=[8*m,0,2.5-Math.min(h,t)+Math.max(0,t-h-10)];
+ sim[5]=[sim[5][0]+dt,m,t];dirty=true;
+ if(demo.auto){
+   const ramp=x=>{const a=Math.min(1,Math.max(0,x));return a*a*(3-2*a);};
+   const turn=ramp((t-h+4)/4),up=ramp((t-h-9)/3),end=ramp((t-all+5)/5);
+   orient(Math.PI*end,-Math.PI*.5*(1-turn)-.115*turn+1.48*(up-end));
+   $('fov').value=56+35*turn;syncAngle();
+ }
+ if(t>=all){done=true;stopDemo();announce(tr('抵达 B　下界 10 m　·　主世界 80 m','Arrived at B　10 m below · 80 m above'));}
+}
+const keyAxis=(a,b)=>Number(keys.has('Key'+a))-Number(keys.has('Key'+b));
+function controls(){
+ const pinchAxis=pointers.size===2?(span()-pinch)/90:0;
+ const v=[keyAxis('D','A'),keyAxis('R','F'),keyAxis('W','S')+pinchAxis];
+ return Math.hypot(...v)>1?unit(v):v;
+}
+
+function update(dt){
+ const roll=keyAxis('Q','E');
+ if(roll){if(demo)demo.auto=false;look(0,0,roll*dt*1.25);}
+ if(paused||dt<=0)return;
+ const cmd=controls();
+ if(demo&&dot(cmd,cmd))stopDemo();
+ if(demo)guide(dt);else advance(dt,cmd);
+ watch+=dt;
+}
+const vert=`#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
+let gl,program,loc;
+function build(source){
+ const p=gl.createProgram();
+ for(const [kind,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,source]]){
+   const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
+   gl.attachShader(p,s);gl.deleteShader(s);
+ }
+ gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){
+   throw new Error(gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join('\n')+gl.getProgramInfoLog(p));
+ }
+ return p;
+}
+function bind(p){
+ gl.useProgram(p);
+ loc=Object.fromEntries(['size','eye','basis','focal','thickness','momentum','scaleAt','roomTime','invC','crit2','terrain','paths','letters','shifted','upper','lower'].map(n=>[n,gl.getUniformLocation(p,n)]));
+}
+function draw(w,h){
+ const z=sim[0][2],u=depth(z);
+ if(transfer(u)){
+   gl.activeTexture(gl.TEXTURE1);
+   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,TABLE,3,gl.RG,gl.FLOAT,cache);
+ }
+ gl.viewport(0,0,w,h);gl.uniform2f(loc.size,w,h);
+ gl.uniform3fv(loc.eye,sim[0]);gl.uniformMatrix3fv(loc.basis,false,sim.slice(2,5).flat());
+ gl.uniform3fv(loc.momentum,sim[1]);gl.uniform1f(loc.roomTime,sim[5][0]);gl.uniform1f(loc.invC,1/c);
+ gl.uniform1f(loc.focal,Math.tan(Number($('fov').value)*Math.PI/360)*h/w);
+ gl.uniform1f(loc.scaleAt,metric(z));gl.uniform1f(loc.crit2,-Math.expm1(-2*L*F(1-u)));
+ gl.uniform1i(loc.upper,visible[0]);gl.uniform1i(loc.lower,visible[1]);
+ gl.uniform1i(loc.shifted,isFree&&$('shift').checked);
+ gl.uniform1f(loc.thickness,thickness);gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function render(moving){
+ const select=$('scale').value, pix=innerWidth*innerHeight;
+ const auto=Math.min(devicePixelRatio,Math.sqrt((moving?1750000:4300000)/pix));
+ const scale=Math.min(select==='auto'?auto:Number(select),8192/Math.max(innerWidth,innerHeight));
+ const w=Math.max(1,Math.round(innerWidth*scale)),h=Math.max(1,Math.round(innerHeight*scale));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ draw(w,h);
+}
+
+
+const readouts=[...document.querySelectorAll('[data-read]')].map(el=>[el,$(el.dataset.read)]);
+function diagnostics(fps){
+ const [x,y,z]=sim[0],g=gamma(sim[1]);
+ $('liveText').textContent=(paused?tr('暂停','Pause'):demo?tr('演示','Demo'):isFree?tr('自由飞行','Free flight'):tr('静态切换','Static'))+' · '+(z>=0?tr('主世界','Upper world'):z<=-thickness?tr('下界','Lower world'):tr('过渡层','Transition'));
+ $('hudS').textContent='× '+(1/metric(z)).toFixed(3);
+ $('hudZ').textContent='z '+z.toFixed(2)+' m';
+ $('walk').textContent=sim[5][1].toFixed(2)+' m';
+ $('path').textContent=tr('总长 ','Total ')+sim[5][2].toFixed(2)+' m';
+ $('offset').textContent=Math.hypot(x-origin[0],y-origin[1]).toFixed(2)+' m';
+ $('hudX').textContent='x '+x.toFixed(2)+' m';
+ $('vel').textContent=isFree?(Math.hypot(...sim[1])/g).toFixed(4)+' c':speed.toFixed(1)+' m/s';
+ $('clock').textContent='τ '+watch.toFixed(1)+' s';
+ $('hudFps').textContent=fps.toFixed(1)+' fps';$('hudRes').textContent=canvas.width+' × '+canvas.height;
+ const h=height(),d=demo?.d;
+ $('bar').style.width=(demo?d/(2*h+10):done?1:0)*100+'%';
+ $('status').textContent=demo?(d<h?tr('沿 A 下降','Descending at A'):d<h+10?tr('在下界前进','Lower world'):tr('沿 B 上升','Ascending at B'))+'　'+d.toFixed(1)+' / '+(2*h+10).toFixed(1)+' m':done?tr('已抵达 B　水平 10 m · 位移 80 m','At B　10 m traveled · 80 m displaced'):tr('下降 ','Down ')+h.toFixed(1)+tr(' m → 前进 10 m → 上升 ',' m → forward 10 m → up ')+h.toFixed(1)+' m';
+ $('readRes').textContent=$('saveRes').textContent=$('hudRes').textContent;
+ if(!$('observe').hidden)for(const [out,source] of readouts)out.textContent=source.textContent;
+}
+let last=0,since=0,frames=0,lastChange=-1e4,fps=0;
+function loop(now){
+ const dt=last?(now-last)*.001:0;last=now;
+ update(dt);
+ if(dirty)lastChange=now;
+ if(!paused||dirty){
+   render(now-lastChange<160);
+   frames++;
+   const measured=now-since>=450;
+   if(measured){fps=frames*1000/(now-since);since=now;frames=0;}
+   if(dirty||measured||frames%5===0)diagnostics(paused?0:fps);
+   dirty=false;
+ }
+ requestAnimationFrame(loop);
+}
+function syncAngle(){$('fovValue').value=$('fov').value;dirty=true;}
+function syncPower(){
+ const v=isFree?thrust:speed;
+ $('powerLabel').textContent=isFree?tr('加速度 / (m/s²)','Accel. / (m/s²)'):tr('移动速度 / (m/s)','Speed / (m/s)');
+ $('powerValue').value=v.toFixed(1);
+ $('power').value=v*10;
+}
+
+function setPower(v){
+ if(isFree)thrust=v;else speed=v;syncPower();
+}
+function power(k){setPower(Math.max(.1,Math.min(15,(isFree?thrust:speed)*k)));}
+let timer;
+function announce(message){
+ clearTimeout(timer);$('toast').textContent=message;$('toast').style.opacity=message?'1':'0';
+ timer=setTimeout(()=>$('toast').style.opacity='0',2300);
+}
+function active(id,val){
+ $(id).classList.toggle('active',val);$(id).setAttribute('aria-pressed',String(val));
+}
+
+function syncMode(){
+ active('still',!isFree);active('fly',isFree);
+ $('modeDesc').textContent=isFree?tr('沿相机各轴加速，松键沿测地线飞行。Q/E 滚转。','Accelerate along camera axes. Release to coast. Q/E roll.'):tr('W/S 沿视线，A/D 左右，R/F 局部上下，Q/E 滚转。','W/S forward, A/D sideways, R/F vertical, Q/E roll.');
+ $('thick').textContent=thickness.toFixed(1)+' m';
+ active('route',!!demo);$('routeLabel').textContent=demo?tr('结束','End demo'):tr('走一遍','Run demo');
+ $('pause').textContent=paused?tr('继续','Resume'):tr('暂停','Pause');syncPower();dirty=true;
+}
+function setMode(free){
+ if(free===isFree&&!demo)return;
+ demo=null;isFree=free;sim[1]=zero();syncMode();
+}
+function togglePause(){paused=!paused;since=performance.now();frames=0;last=0;syncMode();}
+let stage=innerWidth<=610?1:0;
+function hide(n){
+ stage=n%3;
+ document.body.classList.toggle('hidePanels',stage===1);
+ document.body.classList.toggle('hideAll',stage===2);
+}
+hide(stage);
+const localized=[...document.querySelectorAll('[data-en]')].map(el=>[el,el.textContent]);
+const accessible=[...document.querySelectorAll('[data-en-label]')].map(el=>[el,el.getAttribute('aria-label')]);
+function setLanguage(){
+ english=$('language').value==='en';
+ document.documentElement.lang=$('language').value;
+ document.title=tr('平移捷径 · 8 ∶ 1','Spatial shortcut · 8 ∶ 1');
+ for(const [el,zh] of localized)el.textContent=tr(zh,el.dataset.en);
+ for(const [el,zh] of accessible)el.setAttribute('aria-label',tr(zh,el.dataset.enLabel));
+ announce('');syncMode();
+}
+$('language').onchange=setLanguage;
+const tabs=[...$('tabs').children];
+function choosePage(tab){
+ for(const other of tabs){
+   other.setAttribute('aria-pressed',other===tab);
+   $(other.dataset.page).hidden=other!==tab;
+ }
+ $('pages').scrollTop=0;
+ diagnostics(paused?0:fps);
+}
+for(const tab of tabs)tab.onclick=()=>choosePage(tab);
+$('scenePreset').onchange=e=>shot(+e.target.value);
+$('reset').onclick=()=>{
+ speed=3.6;thrust=2;c=1;thickness=2;visible.fill(true);
+ $('depth').value=thickness;$('light').value=c;
+ $('scale').value='1';$('shift').checked=false;
+ for(const id of ['upper','lower','aim'])$(id).checked=true;
+ $('crosshair').hidden=false;
+ shot(0);
+};
+function bindNumber(id,apply,sync){
+ const field=$(id);
+ field.onchange=()=>{
+   const v=field.valueAsNumber;
+   if(Number.isFinite(v))apply(Math.min(+field.max,Math.max(+field.min,v)));
+   sync();
+ };
+ field.onkeydown=e=>{
+   if(e.key==='Enter')field.blur();
+   if(e.key==='Escape'){sync();field.blur();}
+ };
+}
+bindNumber('fovValue',v=>{$('fov').value=Math.round(v);},syncAngle);
+bindNumber('powerValue',v=>setPower(Math.round(v*10)/10),syncPower);
+$('save').onclick=()=>{
+ // Read the WebGL buffer immediately after drawing, even when paused.
+ draw(canvas.width,canvas.height);
+ canvas.toBlob(blob=>{
+   if(!blob){announce(tr('图像导出失败','Image export failed'));return;}
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   a.href=url;a.download=tr('平移捷径-8比1','Spatial-shortcut-8-to-1')+'.png';
+   a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+ },'image/png');
+};
+
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>shot(+b.dataset.view);
+$('still').onclick=()=>setMode(false);$('fly').onclick=()=>setMode(true);
+$('pause').onclick=togglePause;
+$('hide').onclick=()=>hide(stage+1);$('show').onclick=()=>hide(0);
+$('power').oninput=e=>setPower(+e.target.value/10);
+$('shift').onchange=syncMode;
+for(const [i,name] of ['upper','lower'].entries())$(name).onchange=()=>{
+ visible[i]=$(name).checked;dirty=true;
+ if(visible[i]&&solid(sim[0])){
+   const x=sim[0];
+   const base=i?-thickness:0;
+   x[2]=base+Math.floor(x[2]-base)+1+gap;
+   while(solid(x))x[2]+=1;
+   announce(tr('已恢复地面，相机移至上方空位','Ground restored. Camera moved to open space above.'));
+ }
+};
+$('route').onclick=startDemo;
+$('resetMeter').onclick=()=>{stopDemo();resetMeter();};
+$('depth').oninput=e=>{
+ const d=Number(e.target.value),z=sim[0][2];
+ if(z<0)sim[0][2]=z<=-thickness?z+thickness-d:z*d/thickness;
+ thickness=d;stopDemo();resetMeter();
+};
+$('light').onchange=e=>{
+ const val=e.target.valueAsNumber;
+ if(val>=1&&val<=100)c=val;
+ e.target.value=c;dirty=true;
+};
+$('aim').onchange=()=>$('crosshair').hidden=!$('aim').checked;
+$('home').onclick=()=>shot(0);$('brake').onclick=()=>setMode(false);
+$('full').onclick=async()=>{
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
+ catch{announce(tr('当前窗口不支持全屏，请用 F11','Fullscreen unavailable. Try F11.'));}
+};
+
+$('fov').oninput=syncAngle;
+$('scale').onchange=()=>dirty=true;
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ const c=e.code;
+ if(c==='Escape'){hide(0);canvas.focus({preventScroll:true});return;}
+ if(e.target.type==='number'&&!/^Key[WASDRFQETVMHXBG]$/.test(c)){if(c==='Enter')canvas.focus({preventScroll:true});return;}
+ if(e.target.matches('select,input')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Home','End'].includes(c))return;
+ if(['KeyW','KeyA','KeyS','KeyD','KeyR','KeyF','KeyQ','KeyE'].includes(c)){
+   keys.add(c);e.preventDefault();return;
+ }
+ if(!['Home','KeyG','KeyT','KeyB','KeyM','KeyV','KeyH','KeyX','Space','Equal','Minus'].includes(c)&&!/^Digit[1-5]$/.test(c))return;
+ e.preventDefault();if(e.repeat)return;
+ if(c==='KeyG')$('upper').click();
+ if(c==='KeyT')startDemo();
+ if(c==='KeyB')$('shift').click();
+ if(c==='KeyM')$('resetMeter').click();
+ if(c==='KeyV')setMode(!isFree);
+ if(c==='KeyH')hide(stage+1);
+ if(c==='Home')shot(0);
+ if(c==='KeyX')$('brake').click();
+ if(c==='Space')togglePause();
+ if(c==='Equal'||c==='Minus')power(c==='Equal'?1.25:.8);
+ if(c.startsWith('Digit'))shot(+c[5]-1);
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+function clearInput(){keys.clear();pointers.clear();last=0;frames=0;since=performance.now();}
+addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
+addEventListener('resize',()=>dirty=true);
+const span=()=>Math.hypot(...add(...pointers.values(),-1));
+canvas.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2)pinch=span();
+});
+canvas.addEventListener('pointermove',e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p[0],dy=e.clientY-p[1];pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ const gain=Number($('fov').value)*Math.PI/(180*innerWidth)*1.6;
+ if(pointers.size===1){if(demo)demo.auto=false;look(dx*gain,-dy*gain);}
+
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{pointers.delete(e.pointerId);if(pointers.size===2)pinch=span();});
+canvas.addEventListener('wheel',e=>{e.preventDefault();power(Math.exp(-e.deltaY*.0016));},{passive:false});
+function fail(message){$('fail').textContent=message;$('fail').hidden=false;}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(tr('GPU 上下文丢失，等待浏览器恢复。','GPU context lost. Waiting for the browser to restore it.'));});
+canvas.addEventListener('webglcontextrestored',()=>location.reload());
+try{
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'});
+ if(!gl)throw new Error(tr('需要 WebGL 2。请在启用硬件加速的 Chrome 或 Edge 中打开。','WebGL 2 is required. Enable hardware acceleration in Chrome or Edge.'));
+ program=build($('ray').textContent);bind(program);upload();
+ shot(0);setLanguage();since=performance.now();requestAnimationFrame(loop);
+}catch(err){fail(String(err));console.error(err);}
+</script>
+</body>
+</html>

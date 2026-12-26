@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weyl 尺度柱 · 3+1D</title>
+<style>
+:root{color-scheme:dark;--cyan:#56ffff;--line:#ffffff26;--muted:#b9b9b9;--ink:#f4f4f4;--panel:rgba(12,15,15,.95);--side:356px;--mono:Consolas,"Microsoft YaHei UI",monospace}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#070808;color:var(--ink);font:13px/1.5 "Microsoft YaHei UI",sans-serif;user-select:none}
+/* Center the undistorted full-size canvas and its reticle below the toolbar. */
+#room,#crosshair{position:absolute;grid-area:2/1/-1/-1;top:50%}
+#room{left:0;width:100%;height:100vh;height:100dvh;transform:translateY(-50%);outline:none;touch-action:none;cursor:grab}
+#room:active{cursor:grabbing}
+button,input,select{min-width:0;max-width:100%;color:inherit;background:#ffffff09;border:1px solid #ffffff30;border-radius:2px;padding:5px 8px;font:inherit;line-height:1.45;accent-color:var(--cyan)}
+button,select,input[type=range],summary,label:has(input[type=checkbox]){cursor:pointer}
+button{white-space:normal}
+button:hover:not(:disabled),select:hover,summary:hover{color:var(--cyan);border-color:#00ffff91;background:#00ffff0e}
+button.active,button[aria-pressed=true]{color:var(--cyan);border-color:#00ffff88;background:#00ffff15}
+button:disabled,input:disabled,select:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus,select:focus{outline:1px solid var(--cyan);outline-offset:1px}
+input{user-select:text;font-family:var(--mono);background:#0006;font-variant-numeric:tabular-nums}
+input[type=number]{text-align:right;width:104px;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{appearance:none}
+input[type=checkbox]{margin:0 5px 0 0;vertical-align:-2px}
+input[type=range]{appearance:none;height:20px;padding:0;margin:0;flex:1;min-width:60px;border:none;background:none}
+input[type=range]::-webkit-slider-runnable-track{background:#626969;height:2px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:6px;height:14px;margin-top:-6px;background:var(--cyan)}
+select{background:#171a1a}option{background:#181818;color:#fff}
+pre{width:100%;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 var(--mono)}
+summary{font-weight:500;list-style:none}
+summary:before{display:inline-block;content:"+";width:18px;color:var(--cyan);font:14px var(--mono)}
+details[open]>summary:before{content:"−"}
+details{margin-top:8px}
+output,kbd{font:12px var(--mono);color:var(--cyan)}
+kbd{margin-left:4px}
+h2,.hudLabel,#eyebrow{font-weight:500;color:#c2cccc;letter-spacing:.08em}
+h2{font-size:13px;margin:0}
+h2:before,#quickView>summary:before{content:"//";font:bold italic 14px var(--mono);color:var(--cyan);margin-right:6px}
+.hint,.modeNote,.formula{font-size:12px;color:var(--muted);margin-top:7px;overflow-wrap:anywhere;white-space:pre-wrap}
+.formula{font-family:var(--mono)}
+.hint:empty{display:none}
+.wide{width:100%}
+.row,.buttonRow,.segmented{display:flex;gap:7px;align-items:center;justify-content:space-between;min-width:0;margin-top:8px}
+.row>label,.row>span{flex-shrink:0}
+.segmented,.buttonRow{align-items:stretch}
+.segmented button,.buttonRow button{flex:1;padding-inline:4px}
+.segmented{gap:2px}.row>.segmented{margin:0;flex:0 1 60%}
+.row>select{max-width:66%}
+body{position:relative;display:grid;grid-template-columns:minmax(0,1fr) min(var(--side),100%);grid-template-rows:auto minmax(0,1fr) auto}
+#topbar,#hud,#panel,#footer,#toast{z-index:3;background:var(--panel)}
+#hud,#toast{position:absolute;border:1px solid var(--line)}
+#topbar{grid-area:1/1/2/-1;background:#0c0f0f;min-height:58px;display:flex;align-items:center;gap:10px;padding:8px 14px;border-left:3px solid var(--cyan);border-bottom:1px solid var(--line)}
+#identity{margin-right:10px}
+#eyebrow{color:var(--cyan);font:italic bold 12px var(--mono);letter-spacing:.09em}
+#title{font-size:14px;letter-spacing:.16em;font-weight:600}
+.preset,#transport,#liveBadge{display:flex;align-items:center;gap:9px}
+.preset{margin-right:5px}
+#scenePreset{width:170px}
+#transport{margin-left:auto}
+#liveBadge{margin-left:8px;font-size:12px;color:#ccc}
+#liveDot{width:6px;height:6px;background:var(--cyan)}
+#panel{grid-area:2/2;min-width:0;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-color:#666 transparent;scrollbar-width:thin}
+#quickView{margin:0;position:relative;flex:none}
+#quickView>summary{padding:12px 14px;color:#eff;font-size:14px;letter-spacing:.12em}
+#quickView>summary:after{content:"＋";position:absolute;right:14px;color:var(--cyan)}
+#quickView[open]>summary:after{content:"－"}
+.quickBody{padding:0 14px 12px}
+#markers{margin:0;justify-content:flex-start;gap:18px}
+#markers>span{margin-right:auto;color:#ccc}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr) 34px;border-block:1px solid var(--line);background:#171a1a;position:sticky;top:0;z-index:2}
+#tabs button{padding:9px 0;border:none;border-bottom:2px solid transparent;color:#ccc;border-radius:0;background:none}
+#tabs button[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan);background:#00ffff0c}
+#pages{padding:12px 14px 18px;min-height:206px;overflow:auto;scrollbar-color:#566 transparent;scrollbar-width:thin;flex:1}
+.section+.section{padding-top:9px;margin-top:10px;border-top:1px solid var(--line)}
+#scene{display:flex;flex-direction:column}
+#fovValue,#powerValue{width:68px}
+#help .controls{display:grid;grid-template-columns:36% 1fr;gap:8px;font-size:12px;margin-top:10px}
+#help .key{margin-right:5px;color:var(--cyan)}
+#help .formula,#observe output{user-select:text}
+#hud,#footer{display:flex;align-items:center}
+#hud{left:0;bottom:0;gap:18px;padding:8px 14px;max-width:calc(100% - var(--side));pointer-events:none;background:#080808db;border-left:2px solid #00aaaa;border-bottom:0}
+#hud>div+div{border-left:1px solid var(--line);padding-left:16px}
+.hudLabel{font-size:11px}.hudValue{font:15px/1.5 var(--mono)}.hudSmall{color:#bbb;font:11px var(--mono)}
+#hudFps{color:var(--cyan)}
+#footer{grid-area:3/2;border-left:1px solid var(--line);border-top:1px solid var(--line);gap:6px;padding:6px 14px}
+#footer button{flex:1;font-size:12px}
+#crosshair{left:50%;width:0;height:0;pointer-events:none;z-index:1}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#ffffffad}
+#crosshair:before{top:0;left:-6px;width:13px;height:1px}
+#crosshair:after{top:-6px;left:0;width:1px;height:13px}
+#toast{left:50%;transform:translateX(-50%);top:100px;max-width:70vw;pointer-events:none;padding:10px 16px;border-left:2px solid var(--cyan);opacity:0;z-index:7}
+[hidden],.hidePanels :is(#topbar,#panel,#footer),.hideAll :is(#topbar,#panel,#hud,#crosshair,#footer){display:none!important}
+@media(max-width:1030px){:root{--side:332px}#liveBadge,#topbar kbd,.optionalHud{display:none}#topbar{gap:5px;padding:8px}#scenePreset{width:144px}}
+@media(max-width:800px){#topbar{flex-wrap:wrap}#identity,#hud{display:none}#transport{margin-left:0}#topbar button,#topbar select{font-size:12px}#scenePreset{width:126px}.preset{gap:0;margin:0;font-size:0}}
+#language{color:var(--cyan);flex:none;min-width:90px}
+#identity,#topbar button,#transport{white-space:nowrap}
+#topbar{flex-wrap:wrap}
+#liveBadge{min-width:0;overflow:hidden}
+#liveText{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+html:lang(en) #scenePreset{width:192px}
+html:lang(en) #panel{line-height:1.42}
+html:lang(en) .row>label,html:lang(en) .row>span{flex-shrink:1}
+html:lang(en) #markers{gap:9px}
+#hud{white-space:nowrap;overflow:hidden}
+@media(max-width:1270px){#liveBadge{display:none}}
+@media(max-width:1040px){#identity,#topbar kbd{display:none}}
+@media(max-width:850px){#topbar{gap:5px;padding:7px}#topbar button,#topbar select{font-size:12px}#language{margin-left:auto}}
+
+#powerValue,#fovValue{flex:0 0 68px}
+input[type=range]::-moz-range-track{height:2px;background:#626969}
+input[type=range]::-moz-range-thumb{width:6px;height:14px;background:var(--cyan);border:none;border-radius:0}
+#markers{flex-wrap:wrap;row-gap:5px}
+#markers label{white-space:nowrap}
+#markers kbd{margin-left:3px}
+#markers input{cursor:pointer}
+#modeDesc{min-height:18px}
+#quickView .section+.section>:first-child{margin-top:0}
+#pages .section:last-child>p:last-child{margin-bottom:0}
+#scene .section>p{margin-bottom:0}
+#scene .section+.section{padding-top:8px;margin-top:9px}
+#help .controls>span:nth-child(odd){white-space:nowrap}
+#tabs{flex:none}
+#pages{overscroll-behavior:contain}
+#pages .formula{line-height:1.75}
+#pages p{margin:7px 0;font-size:12px;line-height:1.7;color:var(--muted);user-select:text}
+#save{margin-top:10px}
+#fail{position:absolute;inset:12%;width:auto;overflow:auto;white-space:pre-wrap;padding:22px;background:#111515;border-left:2px solid var(--cyan);color:#fed7b7;user-select:text;z-index:9}
+#show{display:none;position:absolute;right:10px;bottom:10px;background:var(--panel);z-index:4}
+@media(max-width:850px){#language{min-width:76px}#topbar .preset select{font-size:12px}#markers{gap:8px}}
+@media(max-width:610px),(pointer:coarse){
+ .hidePanels #show,.hideAll #show{display:block}
+}
+@media(max-width:610px){
+ #topbar{min-height:0;gap:6px}
+ #topbar .preset{flex:1 1 115px}
+ #transport{flex:1}
+ #transport button{flex:1}
+ #topbar #scenePreset{width:100%;min-width:84px}
+ #transport{gap:6px}
+ #transport kbd,#markers>span{display:none}
+ #panel,#footer{grid-column:1/-1;width:100%;max-width:var(--side);justify-self:end}
+ #quickView .row{flex-wrap:wrap}
+ #markers{justify-content:space-between}
+}
+
+#hud>div{flex:none}
+#hudRes{min-width:72px}
+#hudFps{min-width:78px}
+#hud .hudValue{font-variant-numeric:tabular-nums}
+#observe output{text-align:right}
+#panel label:has(input:disabled){opacity:.55;cursor:default}
+@media(max-width:1200px){#hud{gap:10px;padding-inline:10px}#hud>div+div{padding-left:10px}#hud .extra{display:none}}
+@media(max-width:950px){#hud .slim{display:none}}
+#hudS,#watch,#world{min-width:90px}
+#orbitNote{min-height:20px}
+@media(max-height:835px) and (min-width:611px){
+ #quickView>summary{padding-block:8px}
+ .quickBody{padding-bottom:8px}
+ #panel .section+.section{padding-top:6px;margin-top:6px}
+ #panel :is(.row,.buttonRow,.segmented):not(:first-child){margin-top:6px}
+ #panel :is(.modeNote,.hint){margin-top:4px}
+ #panel :is(.buttonRow,.segmented) button,#panel :is(input[type=number],select){padding-block:4px}
+ #pages{padding-block:9px}
+ #pages p{margin-block:4px}
+ #tabs button{padding-block:7px}
+}
+@media(max-height:755px) and (min-width:611px){
+ #panel .section+.section{padding-top:5px;margin-top:5px}
+ #panel :is(.row,.buttonRow,.segmented):not(:first-child){margin-top:4px}
+ #panel :is(.buttonRow,.segmented) button,#panel :is(input[type=number],select){padding-block:3px}
+ #panel .modeNote,#panel .hint{margin-top:3px}
+ #pages{padding-block:6px}
+ #scene .section>p{line-height:1.5;margin-block:3px}
+}
+</style>
+</head>
+<body>
+<canvas id="room" tabindex="0" aria-label="Weyl 时空第一人称视图" data-en-label="Weyl spacetime view"></canvas>
+<header id="topbar">
+ <div id="identity"><div id="eyebrow">WEYL / 3+1D</div><div id="title" data-en="Weyl column">Weyl 尺度柱</div></div>
+ <label class="preset"><span data-en="Preset">预设</span>
+  <select id="scenePreset" aria-label="视点预设" data-en-label="View preset">
+   <option value="0" data-en="Default">默认</option>
+   <option value="1" data-en="Floor">俯看地面</option>
+   <option value="2" data-en="Ceiling">仰看顶面</option>
+   <option value="3" data-en="From above">高处俯视</option>
+   <option value="4" data-en="Along the wall">沿墙观察</option>
+  </select>
+ </label>
+ <button id="home"><span data-en="Reset camera">相机复位</span> <kbd>Home</kbd></button>
+ <button id="reset" data-en="Reset scene">重置场景</button>
+ <div id="transport">
+  <button id="pause">暂停</button>
+  <button id="brake"><span data-en="Stop here">就地停止</span> <kbd>X</kbd></button>
+ </div>
+ <div id="liveBadge"><i id="liveDot"></i><span id="liveText"></span></div>
+ <select id="language" aria-label="语言" data-en-label="Language"><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
+</header>
+<aside id="panel">
+ <details id="quickView" open>
+  <summary data-en="Quick settings">常用</summary>
+  <div class="quickBody">
+   <div class="row" id="markers">
+    <span data-en="Show">显示</span>
+    <label><input id="pillar" type="checkbox" checked><span data-en="Column">中心柱</span><kbd>C</kbd></label><label><input id="clocks" type="checkbox" checked><span data-en="Clocks">房间钟</span></label><label><input id="aim" type="checkbox" checked><span data-en="Reticle">准星</span></label>
+   </div>
+   <div class="section">
+    <div class="segmented"><button id="still" class="active" aria-pressed="true" data-en="Static">静态切换</button><button id="fly" aria-pressed="false" data-en="Free flight">自由飞行</button></div>
+    <div class="modeNote" id="modeDesc"></div>
+   </div>
+   <div class="section">
+    <div class="row"><label for="fov" id="fovLabel" data-en="Horizontal FOV / °">水平视场 / °</label><input type="range" id="fov" min="45" max="165" step="1" value="112"><input type="number" aria-labelledby="fovLabel" id="fovValue" min="45" max="165" step="1" value="112"></div>
+    <div class="row"><label for="power" id="powerLabel">移动速度 / (m/s)</label><input type="range" id="power" min="1" max="150" step="1"><input aria-labelledby="powerLabel" id="powerValue" type="number" min=".1" max="15" step=".1"></div>
+   </div>
+   <div class="section">
+    <div class="segmented"><button id="nullRay"><span data-en="Null geodesics">零测地线</span> <kbd>G</kbd></button><button id="spaceRay" data-en="Spacelike">纯类空</button></div>
+    <div id="rayNote" class="hint"></div>
+    <div class="row"><label><input id="shift" type="checkbox" checked><span data-en="Frequency shift">频移着色</span><kbd>B</kbd></label><label><input id="clockShift" type="checkbox" checked><span data-en="Include clock">计入随身钟</span></label></div>
+    <div class="row"><span data-en="Center　νobs / νsrc">视野中心　ν观 / ν源</span><output id="freq"></output></div>
+   </div>
+  </div>
+ </details>
+ <nav id="tabs" aria-label="设置分类" data-en-label="Settings">
+  <button data-page="scene" aria-pressed="true" data-en="Scene">场景</button>
+  <button data-page="observe" aria-pressed="false" data-en="Observer">观测</button>
+  <button data-page="image" aria-pressed="false" data-en="Image">图像</button>
+  <button data-page="output" aria-pressed="false" data-en="Output">输出</button>
+  <button data-page="help" aria-pressed="false" aria-label="帮助" data-en-label="Help">?</button>
+ </nav>
+ <div id="pages">
+  <section id="scene">
+   <div class="section">
+    <h2 data-en="Orbit test">环绕试验</h2>
+    <div class="row"><label for="shape" data-en="Column">柱体</label><select id="shape"><option value="full" data-en="Vertical symmetry">上下平移对称</option><option value="open" data-en="Open end · 10 m">末端开放 · 10 m</option></select></div>
+    <p id="subtitle"></p>
+    <div class="buttonRow"><button id="plus" data-en="Positive turn">正绕一圈</button><button id="minus" data-en="Negative turn">反绕一圈</button></div>
+    <p id="orbitNote"></p>
+   </div>
+   <div class="section">
+    <h2 data-en="View presets">预设视点</h2>
+    <div class="buttonRow"><button data-view="1"><span data-en="Floor">俯看地面</span> <kbd>2</kbd></button><button data-view="2"><span data-en="Ceiling">仰看顶面</span> <kbd>3</kbd></button></div>
+    <div class="buttonRow"><button data-view="3"><span data-en="From above">高处俯视</span> <kbd>4</kbd></button><button data-view="4"><span data-en="Along the wall">沿墙观察</span> <kbd>5</kbd></button></div>
+    <p data-en="Changing views resets scale and clocks.">切换预设视点会重置尺度和时钟。</p>
+   </div>
+  </section>
+  <section id="observe" hidden>
+   <div class="section">
+    <h2 data-en="Light and frequency">光速与频移</h2>
+    <div class="row"><label for="light" data-en="Light speed c / (m/s)">光速 c / (m/s)</label><input type="number" min="1" max="100" step="1" id="light" value="1"></div>
+    <div class="row"><span data-en="Center　νobs / νsrc">视野中心　ν观 / ν源</span><output data-read="freq"></output></div>
+   </div>
+   <div class="section">
+    <h2 data-en="Observer and clocks">观者与时钟</h2>
+    <div class="row"><span data-en="Scale">自身尺度</span><output data-read="hudS"></output></div>
+    <div class="row"><span data-en="Carried clock τ">随身钟 τ</span><output data-read="watch"></output></div>
+    <div class="row"><span data-en="Room clock t">房间钟 t</span><output data-read="world"></output></div>
+    <div class="row"><span data-en="Clock rate">走时比</span><output data-read="timeRate"></output></div>
+    <div class="row"><span data-en="Position">相机位置</span><output data-read="hudPos"></output></div>
+    <div class="row"><span data-en="Azimuth">方位角</span><output data-read="hudAngle"></output></div>
+    <div class="row"><span data-en="Speed">相对速度</span><output data-read="hudVelocity"></output></div>
+    <div class="row"><span data-en="Lorentz factor">洛伦兹因子</span><output data-read="hudFrame"></output></div>
+   </div>
+  </section>
+  <section id="image" hidden>
+   <div class="section">
+    <h2 data-en="Real-time rendering">实时渲染</h2>
+    <div class="row"><label for="scale" data-en="Render scale">输出比例</label>
+     <select id="scale"><option value="auto" data-en="Auto">自动</option><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.5">150%</option><option value="2">200%</option></select>
+    </div>
+    <div class="row"><label for="quality" data-en="Step size">积分步长</label>
+     <select id="quality"><option value="1.45" data-en="Fast">快速</option><option value="1" selected data-en="Standard">标准</option><option value=".55" data-en="Fine">精细</option><option value=".32" data-en="High precision">高精度</option></select>
+    </div>
+    <div class="row"><span data-en="Resolution">渲染分辨率</span><output id="readRes"></output></div>
+    <div class="row"><label><input id="labels" type="checkbox" checked><span data-en="Angle labels">角度标记</span></label></div>
+    <p data-en="Auto adjusts resolution during motion.">自动模式会根据相机运动调整渲染分辨率。</p>
+   </div>
+  </section>
+  <section id="output" hidden>
+   <h2 data-en="Still image">导出静帧</h2>
+   <div class="row"><span data-en="Image size">图像尺寸</span><output id="saveRes"></output></div>
+   <button id="save" class="wide" data-en="Save current view as PNG">保存当前画面 · PNG</button>
+   <p data-en="Saves the rendered scene without controls, readouts or reticle.">按当前渲染分辨率保存场景，不含界面、读数和准星。</p>
+  </section>
+  <section id="help" hidden>
+   <div class="section"><h2 data-en="Shortcuts">快捷键</h2>
+    <div class="controls">
+     <span data-en="Drag">左键拖动</span><span data-en="Turn and tilt">转向 / 俯仰</span>
+     <span><b class="key">W S</b> / <b class="key">A D</b></span><span data-en="Forward, back / left, right">前后 / 左右</span>
+     <span><b class="key">R F</b> / <b class="key">Q E</b></span><span data-en="Up, down / roll">升降 / 滚转</span>
+     <span data-en="Wheel">滚轮</span><span data-en="Speed / acceleration">调速度 / 加速度</span>
+     <span><b class="key">V</b> / <b class="key">X</b></span><span data-en="Switch mode / brake">切换相机模式 / 就地停止</span>
+     <span><b class="key">G / B</b></span><span data-en="Ray type / frequency shift">切换测地线 / 频移着色</span>
+     <span><b class="key">C / H</b></span><span data-en="Column / cycle UI">中心柱 / 分级隐藏界面</span>
+     <span><b class="key">1 – 5</b></span><span data-en="Select a view">切换视点</span>
+     <span><b class="key">Home</b></span><span data-en="Reset camera">相机复位</span>
+     <span><b class="key" data-en="Space">空格</b></span><span data-en="Pause / resume">暂停 / 继续</span>
+     <span data-en="Pinch and hold">双指张合</span><span data-en="Move forward / back">保持张开或合拢以进退</span>
+    </div>
+   </div>
+   <div class="section"><h2 data-en="Model">模型</h2>
+    <details><summary data-en="Scale, clocks and rays">尺度、走时与光路</summary>
+   <p data-en="The room is 9 m in radius and 20 m high. Both end faces span 360° in a Minkowski background. The column radius of 1 m is the length unit. Positive rotation is counterclockwise as seen from above.">房间半径 9 m，高 20 m。普通闵氏背景，两个端面各 360°。以 1 m 柱半径为长度单位，正向为从上俯视时的逆时针。</p>
+   <div class="formula">g = −c²dt² + dx² + dy² + dz²
+A = (ln 2 / 2π) h(z) min(r²,1) dφ
+d ln S = −A · dx
+dt / dτ = γ S</div>
+   <p data-en="Rulers and clocks scale together. τ is the carried clock reading and t is room time. Static mode selects successive resting observers. Initial speed is the setting times S. Flight applies local acceleration. Releasing the keys follows a timelike Weyl geodesic. The camera uses a nonrotating frame. X returns to static mode.">这里采用尺与钟同比例缩放的假设。τ 是随身钟读数，t 是房间时间。静态模式下，按键连续切换静止观者，起步速度为 S 倍设定值。自由飞行按局部加速度控制，松键沿类时 Weyl 测地线运动。相机朝向按无自转标架输运。按 X 回到静态模式。</p>
+   <p data-en="Collisions have zero restitution. The surface removes only the inward normal component of velocity in the room frame. You can slide along the surface and stay in flight. Hide the column to cross its core.">碰撞的恢复系数为零。在房间系中，碰撞消去撞向表面的速度分量，保留切向速度。斜撞后可沿表面滑动，自由飞行保持开启。隐藏柱子后可穿过柱心。</p>
+   <p data-en="Vertical translation symmetry gives h = 1. For an open end, h falls to zero along a quintic profile from 8 to 12 m. The column is then 10 m tall. One positive turn outside it scales the observer by 2⁻ʰ. Hiding it preserves the geometry. Restoring it from inside moves the camera to the nearest point outside.">上下平移对称时 h = 1。末端开放时 h 在 8–12 m 间按五次曲线降到零，柱高 10 m。柱外一圈的尺寸倍率是 2⁻ʰ。隐藏中心柱保留几何。在柱内恢复柱子会把相机移到最近的柱外位置。</p>
+   <p data-en="Wall and column clocks are synchronized in room time. The long hand turns every 10 room seconds and the short hand every 60. Null rays trace the past light cone. Spacelike rays start orthogonal to the observer’s four-velocity in the instantaneous rest frame. During motion, hit times in the room frame can differ.">墙面和柱身的钟都按房间时间同步，长针每 10 个房间秒一圈，短针每 60 秒一圈。零测地线追踪过去光锥。纯类空模式按相机瞬时静止系发射与四速度正交的测地线，运动时各命中点的房间时刻可能不同。</p>
+   <p data-en="For null rays, sources are at rest in the room and frequencies are measured by room clocks. Let n point toward the source in the camera frame, p = γβ and β = v/c. Each pixel has its own frequency ratio.">零测地线下，光源相对房间静止，发射频率按房间钟计。设 n 是相机系中指向光源的单位向量，p = γβ，β = v/c。每个像素按自己的方向计算频率比。</p>
+   <div class="formula"><span data-en="νobs / νsrc = S / (γ − p · n)">ν观 / ν源 = S / (γ − p · n)</span></div>
+   <p data-en="Excluding the carried clock leaves only the kinematic Doppler term in the frequency ratio. Clock rates stay unchanged. Static observers and guided orbits have p = 0. Press V, accelerate forward and look ahead to see blueshift.">取消“计入随身钟”后，频率比只保留运动多普勒项，钟的走时规则不变。静态切换和自动环绕时 p = 0。按 V 进入自由飞行，加速时朝前看可观察蓝移。</p>
+   <p data-en="Red, green and blue are approximated by 630, 535 and 455 nm. Wavelengths shift with the frequency ratio. Out-of-range wavelengths use the nearest endpoint color. The display mixes in 20% of the original color to distinguish materials. Relativistic brightening is omitted.">着色将红、绿、蓝近似为 630、535、455 nm 三个波段，按频率比换算波长。超出范围的波长用端色表示，显示时混入 20% 原色以区分材质。只模拟色偏，不模拟相对论性增亮。</p>
+   <p data-en="The orbit test moves sideways along a level circle and turns the camera with it. Try successive turns in either direction. Use a movement key, X or the same orbit button to stop. A geometry change only affects subsequent transport.">环绕试验沿等高圆周匀速侧移，镜头随圆周转动。静态模式正绕、反绕可连续对照，移动键、X 或再次点击可中止。改变几何只影响之后的输运。</p>
+  </details>
+   </div>
+  </section>
+ </div>
+</aside>
+<div id="hud">
+ <div><div class="hudLabel" data-en="Scale">自身尺度</div><div id="hudS" class="hudValue"></div><div id="hudRate" class="hudSmall"></div></div>
+ <div><div class="hudLabel" data-en="Carried clock τ">随身钟 τ</div><div id="watch" class="hudValue"></div><div class="hudSmall" id="watchRate"></div></div>
+ <div><div class="hudLabel" data-en="Room clock t">房间钟 t</div><div id="world" class="hudValue roomColor"></div><div id="timeRate" class="hudSmall"></div></div>
+ <div class="slim"><div class="hudLabel" data-en="Position">相机位置</div><div id="hudPos" class="hudValue"></div><div id="hudAngle" class="hudSmall"></div></div>
+ <div class="optionalHud extra"><div class="hudLabel" data-en="Observer">局部观者</div><div id="hudVelocity" class="hudValue"></div><div id="hudFrame" class="hudSmall"></div></div>
+ <div class="optionalHud"><div class="hudLabel" data-en="Rendering">渲染</div><div id="hudFps" class="hudValue">— fps</div><div id="hudRes" class="hudSmall"></div></div>
+</div>
+<footer id="footer"><button id="full" data-en="Fullscreen">全屏</button><button id="hide" data-en="Hide · H">隐藏 · H</button></footer>
+<button id="show" data-en="Show panel">显示面板</button>
+<div id="crosshair"></div><div id="toast" role="status"></div>
+<pre id="fail" hidden></pre>
+
+<script id="ray" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+uniform vec2 size;
+uniform float focal, quality, roomTime, invC, freqScale;
+uniform vec3 eye, momentum;
+uniform mat3 basis;
+uniform bool labels, pillar, openEnd, spacelike, clocks;
+uniform sampler2D letters;
+out vec4 color;
+const float PI=3.141592653589793, TAU=2.*PI, ROOM=9., H=20., MID=10.;
+const float K=.1103178000763258; // log(2)/(2*pi), radius unit = 1 metre
+const int FLOOR=1, TOP=2, WALL=3, SIDE=4, LID=5;
+vec2 J(vec2 v){return vec2(-v.y,v.x);}
+float det2(vec2 u,vec2 v){return dot(J(u),v);}
+struct Hit {vec3 p; vec3 v; float ct; int id;};
+float heightField(float z){
+ if(!openEnd)return 1.;
+ float u=clamp((12.-z)*.25,0.,1.);
+ return u*u*u*(10.+u*(-15.+6.*u));
+}
+// Reparameterize a Weyl autoparallel by removing its tangent term.
+// dX/ds=P, dP/ds=(P.P) A^sharp. P^0 and P^z are constants.
+// Store just x,y,px,py. No polar angle or 1/r is needed in the core.
+vec4 rate(vec4 y,float z,float cz,bool core){
+ float m=dot(y.zw,y.zw)+cz;
+ float f=K*m*heightField(z);
+ if(!core)f/=dot(y.xy,y.xy);
+ return vec4(y.zw,f*J(y.xy));
+}
+struct Segment {vec4 y;vec4 end;vec4 a;vec4 bc;vec4 d;};
+Segment advance(vec4 y,float z,float dz,float h,float cz,bool core){
+ vec4 a=h*rate(y,z,cz,core);
+ vec4 b=h*rate(y+.5*a,z+.5*dz,cz,core);
+ vec4 c=h*rate(y+.5*b,z+.5*dz,cz,core);
+ vec4 d=h*rate(y+c,z+dz,cz,core);
+ return Segment(y,y+(a+2.*(b+c)+d)/6.,a,b+c,d);
+}
+vec4 dense(Segment s,float t){
+ float b=t*t*(1.-2.*t/3.);
+ return s.y+t*(1.+t*(-1.5+2.*t/3.))*s.a+b*s.bc+t*t*(-.5+2.*t/3.)*s.d;
+}
+// The radial square is convex: (r²)''=2|Pxy|². Use a stable quadratic
+// root and one Hermite correction, even for entry & exit in the same step.
+float crossing(float g,float e,float b,float v,float orient){
+ float a=e-g-b, delta=b*b-4.*g*a;
+ if(delta<0.)return 2.;
+ float d=orient*sqrt(delta), t;
+ if(orient*b>0.)t=-2.*g/(b+d);
+ else if(a>0.)t=(d-b)/(2.*a);
+ else return 2.;
+ if(t<0.||t>1.00001)return 2.;
+ float k=b+v-2.*(e-g);
+ float f=k*t*t*(t-1.), df=d+k*t*(3.*t-2.);
+ float den=df*df-f*(a+k*(3.*t-1.));
+ if(den!=0.)t-=df*f/den;
+ return min(1.,t);
+}
+float outerHit(vec2 x,vec2 p){
+ float a=dot(p,p), b=dot(x,p), gap=ROOM*ROOM-dot(x,x);
+ float d=sqrt(b*b+a*gap);
+ if(b>0.)return gap/(d+b);
+ return a>0.?(d-b)/a:1.e30;
+}
+// Shared exact line/surface intersections for the past light cone and
+// for the flat upper slab. Tangent has spatial length one at launch.
+Hit straight(vec3 x,vec3 p,float pt,float total){
+ float s=outerHit(x.xy,p.xy);
+ int id=WALL;
+ if(p.z!=0.){
+   float t=((p.z>0.?H:0.)-x.z)/p.z;
+   if(t<s){s=t;id=p.z>0.?TOP:FLOOR;}
+ }
+ if(pillar){
+   float a=dot(p.xy,p.xy),b=dot(x.xy,p.xy);
+   float l=det2(x.xy,p.xy),D=a-l*l;
+   if(b<0. && D>=0.){
+     float t=(dot(x.xy,x.xy)-1.)/(-b+sqrt(D));
+     if(t>=0. && t<s && (!openEnd || x.z+t*p.z<=MID)){s=t;id=SIDE;}
+   }
+   if(openEnd && x.z>=MID && p.z<0.){
+     float t=(MID-x.z)/p.z;
+     vec2 q=x.xy+t*p.xy;
+     if(t<s && dot(q,q)<=1.){s=t;id=LID;}
+   }
+ }
+ return Hit(x+s*p,normalize(p),pt*(total+s),id);
+}
+Hit curved(vec3 x,vec3 p,float pt){
+ float total=0.;
+ if(openEnd && x.z>=12.){
+   if(p.z>=0.)return straight(x,p,pt,total);
+   float t=(12.-x.z)/p.z;
+   if(t>=outerHit(x.xy,p.xy))return straight(x,p,pt,total);
+   total=t;x.xy+=t*p.xy;x.z=12.;
+ }
+ vec4 y=vec4(x.xy,p.xy);
+ float z=x.z,pz=p.z,cz=pz*pz-pt*pt;
+ float r2=dot(y.xy,y.xy);
+ bool core=r2<1. || (r2==1. && dot(y.xy,y.zw)<0.);
+ for(int i=0;i<224;++i){
+   float h=quality*.18*sqrt(max(1.,r2)/(dot(y.zw,y.zw)+pz*pz));
+   int plane=0;
+   float limit=pz>0.?H:0.;
+   if(openEnd){
+     if(pz>0.)limit=12.;
+     else if(pillar && z>MID)limit=MID;
+     if(abs(pz)*h>quality*.39)h=quality*.39/abs(pz);
+   }
+   if(pz!=0. && abs(limit-z)<=h*abs(pz)){
+     h=(limit-z)/pz;
+     plane=limit==H?TOP:limit==0.?FLOOR:limit==MID?LID:7;
+   }
+   Segment s=advance(y,z,h*pz,h,cz,core);
+   float r1=dot(s.end.xy,s.end.xy);
+   float b=2.*h*dot(y.xy,y.zw),v=2.*h*dot(s.end.xy,s.end.zw);
+   float u=2.; int boundary=0;
+   if(r1>=ROOM*ROOM){
+     u=crossing(r2-ROOM*ROOM,r1-ROOM*ROOM,b,v,1.);
+     boundary=WALL;
+   }
+   if(core?r1>=1.:(r1<=1.||(b<0. && v>0. && r2<1.25))){
+     float q=crossing(r2-1.,r1-1.,b,v,core?1.:-1.);
+     if(q<u){u=q;boundary=SIDE;}
+   }
+   if(boundary!=0 && u<=1.){
+     y=dense(s,u);
+     total+=h*u;z+=h*u*pz;
+     if(boundary==WALL || (!core && pillar && (!openEnd||z<=MID)))
+       return Hit(vec3(y.xy,z),normalize(vec3(y.zw,pz)),pt*total,boundary);
+     core=!core;y.xy=normalize(y.xy);r2=1.;
+     if(plane!=0 && u==1.)z=limit;
+     else continue;
+   }else{
+     y=s.end;r2=r1;total+=h;z=plane==0?z+h*pz:limit;
+   }
+   if(plane!=0){
+     vec3 pos=vec3(y.xy,z),vel=vec3(y.zw,pz);
+     if(plane==7)return straight(pos,vel,pt,total);
+     if(plane!=LID || r2<=1.)return Hit(pos,normalize(vel),pt*total,plane);
+   }
+ }
+ return Hit(vec3(y.xy,z),vec3(y.zw,pz),pt*total,-1);
+}
+// Lorentz boost from the instantaneous rest frame. Past null rays start
+// with (-1,n); simultaneous spacelike rays with (0,n), orthogonal to U.
+Hit trace(vec3 x,vec3 n){
+ float gamma=sqrt(1.+dot(momentum,momentum));
+ float t=spacelike?0.:-1.;
+ float proj=dot(momentum,n);
+ vec3 v=n+(t+proj/(gamma+1.))*momentum;
+ float inv=inversesqrt(dot(v,v));
+ if(!spacelike)return straight(x,v*inv,-1.,0.);
+ return curved(x,v*inv,proj*inv);
+}
+// Material coordinates are intrinsic. Line widths are filtered in pixel space.
+float stripe(float x,float halfWidth,float aa){
+ float a=max(aa,.00001);
+ return smoothstep(-a,a,x+halfWidth)-smoothstep(-a,a,x-halfWidth);
+}
+float tick(float x,float width,float a){return stripe(fract(x+.5)-.5,width,a);}
+vec3 hue(float n){
+ int i=(int(floor(n))%8+8)%8;
+ if(i==0)return vec3(.98,.43,.23);
+ if(i==1)return vec3(1.,.71,.25);
+ if(i==2)return vec3(.45,.82,.48);
+ if(i==3)return vec3(.08,.79,.77);
+ if(i==4)return vec3(.15,.62,.98);
+ if(i==5)return vec3(.42,.43,.97);
+ if(i==6)return vec3(.77,.39,.9);
+ return vec3(.98,.32,.50);
+}
+const vec3 white=vec3(.98,1.,1.), ice=vec3(.73,.97,1.), dark=vec3(.036,.06,.091);
+// Signed wrap is computed before normalizing to an atlas cell. Gradients
+// are supplied explicitly so glyphs on a 0/2pi cut remain sharp.
+float glyph(float num,vec2 uv,vec2 aa){
+ vec2 sz=vec2(8.,8.);
+ vec2 center=vec2(mod(num,8.),floor(num*.125))+.5;
+ vec2 c=clamp(uv,vec2(-.492),vec2(.492));
+ float ink=textureGrad(letters,(center+c)/sz,vec2(aa.x*.125,0.),vec2(0.,aa.y*.125)).r;
+ return ink*(max(abs(uv.x),abs(uv.y))<.5 ? 1.:0.);
+}
+float glow(float x,float w){return exp2(-abs(x)/w);}
+float zone(float x,float r,float a){return 1.-smoothstep(r-a,r+a,x);}
+vec3 disk(bool top,float r,float a,vec2 aa){
+ float dr=aa.x, da=aa.y;
+ float sector=a*8.;
+ float f=fract(sector);
+ vec3 pigment=hue(sector);
+ 
+ 
+ vec3 base=mix(vec3(.018,.039,.059),pigment,top?.78:.69);
+ float nearWall=ROOM-r;
+ float nearCol=top?r:r-1.;
+ bool foot=!top && pillar;
+ if(!top && !pillar)nearCol=r;
+ float light=.70+.2*smoothstep(0.,4.,nearCol)+.11*cos(.52*r);
+ light*=1.-.5*glow(nearWall,.21)-((top||foot)?.48:0.)*glow(nearCol,.24);
+ vec3 c=base*light;
+ c+=pigment*(.16*glow(nearWall,.9)+.085*glow(nearCol,.72));
+ c+=vec3(.08,.092,.115)*(.3+.7*pow(sin(PI*f),4.))*glow(r-6.5,2.);
+ // Inlaid rings, subdivision lines, and a three-level angular scale.
+ float ring=tick((r-1.)*.5,.006,dr*.5);
+ c=mix(c,dark,.34*ring);
+ c=mix(c,white,.16*tick((r-.97)*.5,.004,dr*.5));
+ float spoke=tick(sector,.0024,da*8.);
+ float fine=tick(a*24.,.0018,da*24.);
+ c=mix(c,white,.35*fine+.55*spoke);
+ float rim=7.96;
+ c=mix(c,dark,.75*stripe(r-rim,.43,dr));
+ c+=.25*white*stripe(r-7.525,.015,dr);
+ float minor=tick(a*144.,.029,da*144.)*stripe(r-rim-.018,.086,dr);
+ float major=tick(a*48.,.015,da*48.)*stripe(r-rim,.155,dr);
+ float mainTick=tick(a*24.,.010,da*24.)*stripe(r-rim,.285,dr);
+ c=mix(c,white,max(max(.61*minor,.84*major),mainTick));
+ c+=.65*ice*stripe(r-8.40,.018,dr);
+ // Both end disks use the same physical azimuth.
+ float idx=floor(a*24.+.5);
+ float period=fract(a*24.+.5)-.5;
+ float n=mod(idx,24.);
+ 
+ if(labels){
+   vec2 uv=vec2((top?period:-period)*(top?1.24:1.27),(6.78-r)/(top?.765:.95));
+   vec2 w=vec2(da*24.*(top?1.24:1.27),dr/(top?.765:.95));
+   c=mix(c,dark,.62*glyph(n,uv-vec2(.006,.024),w));
+   c=mix(c,white,glyph(n,uv,w));
+ }
+ // Central light well and recessed metal rings on the ceiling.
+ if(top){
+   c=mix(c,dark,zone(r,1.43,dr));
+   c+=ice*.3*glow(r-1.42,.22);
+   c=mix(c,white,zone(r,1.16,dr));
+   c+=.89*ice*stripe(r-1.42,.032,dr);
+   c+=.35*white*stripe(r-5.93,.016,dr);
+   if(labels){
+     float j=floor(sector+.5);
+     c=mix(c,white,glyph(mod(j,8.)*3.,vec2((sector-j)*1.42,(2.65-r)/.62),vec2(da*11.36,dr/.62)));
+   }
+ }else{
+   if(foot){
+     c=mix(c,dark,.88*zone(r,1.29,dr));
+     c+=.72*ice*stripe(r-1.24,.019,dr)+.18*ice*glow(r-1.24,.082);
+   }
+   c+=.42*white*stripe(r-2.32,.012,dr);
+   float w=tick(a*48.,.045,da*48.)*stripe(r-2.15,.1,dr);
+   c=mix(c,white,.88*w);
+   if(labels){
+     float j=floor(sector+.5);
+     c=mix(c,white,glyph(mod(j,8.)*3.,vec2((sector-j)*1.55,(r-2.82)/.54),vec2(da*12.4,dr/.54)));
+   }
+ }
+ return c;
+}
+// All clocks are stationary and synchronized in the room frame.
+// ct is the signed time of the actual ray event relative to the camera.
+float hand(vec2 q,float turn,float l,float width,float aa){
+ vec2 axis=vec2(sin(TAU*turn),cos(TAU*turn));
+ float d=dot(q,axis);
+ return stripe(dot(q,J(axis)),width,aa)*stripe(d-.45*l,.55*l,aa);
+}
+vec3 clockFace(vec3 base,vec2 q,float aa,float ct){
+ float r=length(q);
+ if(r>1.18)return base;
+ float t=roomTime+ct*invC;
+ float a=min(.15,aa);
+ vec3 ink=vec3(.044,.082,.112)+.026*dot(q,vec2(.15,1.));
+ ink=mix(ink,vec3(.61,.72,.77),stripe(r-.964,.022,a));
+ float phi=r>.5?atan(q.x,q.y)/TAU:0.;
+ ink=mix(ink,white,.85*tick(phi*10.,.036,a*1.96)*stripe(r-.813,.078,a));
+ ink=mix(ink,vec3(1.,.66,.34),hand(q,t/60.,.54,.05,a));
+ ink=mix(ink,ice,hand(q,t/10.,.75,.032,a));
+ ink=mix(ink,white,zone(r,.076,a));
+ return mix(base,ink,zone(r,1.,a));
+}
+vec3 walls(float z,float a,vec2 aa,float ct){
+ float dz=aa.x, da=aa.y;
+ bool low=z<MID;
+ float y=low?z:z-MID;
+ float sector=a*8., u=fract(sector), d=min(u,1.-u);
+ vec3 paint=hue(sector);
+ float edge=min(y,MID-y);
+ float panel=1.-.33*glow(edge,.36)-.18*glow(d,.06);
+ vec3 c=paint*(.57+.28*smoothstep(0.,MID,y))*panel;
+ c+=.12*glow(y-.825*MID,.36*MID)*mix(paint,white,.44);
+ c=mix(c,dark,.38*tick(sector*4.,.0035,da*32.));
+ c=mix(c,dark,.25*tick(y,.008,dz));
+ float joint=tick(sector,.003,da*8.);
+ c=mix(c,dark,joint);
+ c+=white*.65*tick(sector,.0013,da*8.)*(1.-stripe(y-(.5*MID+.1),.36,dz));
+ c+=.13*white*glow(d,.008);
+ float trim=min(z,H-z);
+ c=mix(c,dark,zone(trim,.19,dz));
+ c+=.8*white*stripe(trim-.17,.022,dz)+.15*ice*glow(trim-.17,.093);
+ c+=.3*mix(paint,white,.45)*glow(trim-.17,.46);
+ c=mix(c,dark,zone(abs(z-MID),.095,dz));
+ c+=.9*white*stripe(z-MID,.018,dz)+.11*ice*glow(z-MID,.084);
+ if(labels){
+   float k=floor(sector+.5), ix=3.*mod(k,8.);
+   vec2 scale=vec2(3.8,1.08);
+   vec2 uv=vec2(k-sector,.5*MID+.1-y)*scale;
+   vec2 fw=vec2(da*8.,dz)*scale;
+   c=mix(c,dark,.58*glyph(ix,uv-vec2(.005,.018),fw));
+   c=mix(c,white,.96*glyph(ix,uv,fw));
+
+ }
+ if(clocks){
+   vec2 q=vec2((.5-u)*(TAU*ROOM/8.),y-3.25)/.88;
+   c=clockFace(c,q,(dz+TAU*ROOM*da)/.88,ct);
+ }
+ return c;
+}
+
+vec3 column(Hit h,float r,float a,vec2 aa){
+ float z=h.p.z, dz=aa.x;
+ if(h.id==LID){
+   vec3 c=vec3(.46,.52,.56)*(.88+.1*r);
+   c=mix(c,dark,.63*stripe(r-.93,.014,dz));
+   return c;
+ }
+ float e=min(z,(openEnd?MID:H)-z);
+ float light=.54+.32*cos(TAU*(a-.16))+.23*pow(.5+.5*cos(TAU*(a+.07)),16.);
+ vec3 c=mix(vec3(.105,.137,.17),vec3(.36,.42,.46),light)*(.85+.15*cos(.6*(z-3.25)));
+ c+=.105*pow(1.-abs(dot(h.v.xy,h.p.xy)),2.);
+ c*=1.-.45*glow(z,.22);
+ c=mix(c,dark,.5*tick(z,.009,dz));
+ c=mix(c,dark,.9*zone(e,.115,dz));
+ c+=.53*white*stripe(e-.116,.015,dz);
+ if(clocks){
+   vec2 q=vec2((fract(a*4.+.5)-.5)*TAU*.25,mod(z,10.)-3.25)/.52;
+   c=clockFace(c,q,(dz+TAU*aa.y)/.52,h.ct);
+ }
+ return c;
+}
+// The boosted past null tangent has K^0 = -gamma + p.n in the room.
+// Rationalize gamma - p.n for forward directions to avoid cancellation.
+float receivedRatio(vec3 n){
+ float g=sqrt(1.+dot(momentum,momentum)), b=dot(momentum,n);
+ vec3 side=cross(momentum,n);
+ return freqScale*(b>0.?(g+b)/(1.+dot(side,side)):1./(g-b));
+}
+// Approximate the material RGB by three bands. Map shifted wavelengths
+// to display primaries, including their endpoint colors outside the gamut.
+vec3 band(float nm){
+ float red=smoothstep(535.,630.,nm), blue=1.-smoothstep(455.,535.,nm);
+ return vec3(red,1.-red-blue,blue);
+}
+float peak(vec3 rgb){return max(max(rgb.r,rgb.g),rgb.b);}
+float tone(vec3 rgb){return mix(dot(rgb,vec3(.299,.587,.114)),peak(rgb),.35);}
+vec3 shiftRGB(vec3 rgb,float D){
+ vec3 nm=vec3(630.,535.,455.)/D;
+ vec3 shifted=rgb.r*band(nm.r)+rgb.g*band(nm.g)+rgb.b*band(nm.b);
+ // Preserve shading and markings instead of adding a beaming model.
+ float m=peak(shifted);
+ if(m<=0.)return rgb;
+ vec3 hue=shifted/m;
+ float t=tone(rgb),u=tone(hue);
+ vec3 display=(t<=u || u>=1.) ? hue*(t/u) : mix(hue,vec3(1.),(t-u)/(1.-u));
+ // Retain a little material color when all bands leave the visible range.
+ return mix(rgb,display,.8);
+}
+void main(){
+ vec2 xy=(2.*gl_FragCoord.xy-size)/size.y;
+ vec3 dir=basis*normalize(vec3(xy*focal,1.));
+ Hit h=trace(eye,dir);
+ float r=length(h.p.xy);
+ float a=r>0.?fract(atan(h.p.y,h.p.x)/TAU+1.):0.;
+ vec3 dx=dFdx(h.p), dy=dFdy(h.p);
+ vec2 radial=r>0.?h.p.xy/r:vec2(1.,0.);
+ float ar=abs(dot(dx.xy,radial))+abs(dot(dy.xy,radial));
+ float az=abs(dx.z)+abs(dy.z);
+ float aa=(abs(det2(radial,dx.xy))+abs(det2(radial,dy.xy)))/(TAU*max(r,.02));
+ vec2 fw=.55*vec2(h.id==WALL||h.id==SIDE?az:ar,aa);
+ // At disocclusions avoid treating a jump to another object as a huge footprint.
+ fw=min(fw,vec2(.12,.0035));
+ vec3 c;
+ if(h.id==WALL)c=walls(h.p.z,a,fw,h.ct);
+ else if(h.id==FLOOR||h.id==TOP)c=disk(h.id==TOP,r,a,fw);
+ else if(h.id==SIDE||h.id==LID)c=column(h,r,a,fw);
+ else c=vec3(1.,0.,1.);
+ if(freqScale>0.)c=shiftRGB(c,receivedRatio(dir));
+ float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ c*=1.-.075*dot(xy,xy)/(1.+dot(xy,xy));
+ color=vec4(c+.012*(grain-.5),1.);
+}
+</script>
+<script>
+'use strict';
+let english=false;
+const tr=(zh,en)=>english?en:zh;
+const $=id=>document.getElementById(id),canvas=$('room');
+const TAU=2*Math.PI,K=Math.LN2/TAU,H=20,MID=10,R=9,eps=.0001;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
+const mul=(a,k)=>a.map(v=>v*k),unit=a=>mul(a,1/Math.hypot(...a));
+const linear=(a,b,c,d)=>a.map((x,i)=>x*c+b[i]*d);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const rot=([x,y,z],a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z];
+const zero=()=>[0,0,0], gamma=p=>Math.hypot(1,...p);
+const rr=x=>x[0]*x[0]+x[1]*x[1];
+const inputVector=(s,u)=>s[2].map((v,i)=>v*u[0]+s[3][i]*u[1]+s[4][i]*u[2]);
+let sim, watch=0, speed=3.6, thrust=4, c=Number($('light').value), paused=false, dirty=true;
+let pillarVisible=true,openEnd=false,spacelike=false,isFree=false,orbit=null;
+let keys=new Set(),pointers=new Map(),pinch=0;
+const scaleOf=s=>Math.exp(s[5][0]);
+const height=()=>openEnd?MID:H;
+function weight(z){
+ if(!openEnd||z<=8)return 1;
+ if(z>=12)return 0;
+ const u=(12-z)/4;
+ return u**3*(10+u*(-15+6*u));
+}
+function field([x,y,z],core){
+ const strength=K*weight(z)/(core?1:x*x+y*y);
+ return [-strength*y,strength*x,0];
+}
+// sim = [position, spatial four-velocity p=gamma*beta, three rest axes,
+//        [log(scale), room seconds]]. Rebuild a rest tetrad with a pure
+// boost when emitting rays. Normalizing axes never resets physical scale.
+function orthogonal(s){
+ s[4]=unit(s[4]);s[2]=unit(cross(s[4],s[3]));s[3]=cross(s[2],s[4]);return s;
+}
+function turn(i,j,a){
+ if(!a)return;
+ const x=sim[i],y=sim[j],cs=Math.cos(a),sn=Math.sin(a);
+ sim[i]=linear(x,y,cs,sn);sim[j]=linear(y,x,cs,-sn);dirty=true;
+}
+function look(yaw,pitch,roll=0){
+ turn(4,2,yaw);turn(4,3,pitch);turn(2,3,roll);orthogonal(sim);
+}
+function pose(r,z,phi,yaw,pitch){
+ sim=[[r,0,z],zero(),[0,1,0],[0,0,1],[-1,0,0]].map(v=>rot(v,phi));
+ sim.push([0,0]);watch=0;look(yaw,pitch);dirty=true;
+}
+function shot(index){
+ $('scenePreset').value=String(index);
+ orbit=null;keys.clear();paused=false;isFree=false;
+ const views=[[4.8,3.25,0,0,-.105,112],[2.5,18.4,0,0,-1.38,99],
+ [2.85,1.65,.3,0,1.38,99],[4.25,12.7,.75,0,-.57,108],[6.5,3.25,.16,1.05,-.08,107]];
+ pose(...views[index]);$('fov').value=views[index][5];syncAngle();syncMode();announce('');
+ if(innerWidth<=610)hide(1);
+}
+// The input time is a body second. A static move selects a sequence of
+// resting observers. Along a spatial move E=S*e is Weyl parallel.
+// For flight, U=(gamma,p), dX/dtau=c*S*U. With no thrust, S*U and S*e_i
+// are Weyl parallel. A boost in the instantaneous frame implements thrust.
+// The rest axes have angular velocity (dp x p)/(1+gamma) (Fermi-Walker).
+// A sustained contact constrains the velocity and its derivative. On a
+// cylinder the normal acceleration must include the curvature of the orbit.
+const wallR=R-eps, postR=1+eps, ceiling=H-eps, capZ=MID+eps;
+const radial=x=>unit([x[0],x[1],0]);
+function tangent(v,n){return add(v,n,-dot(v,n));}
+function slide(v,n,level){
+ const w=n?tangent(v,n):v;
+ if(level)w[2]=0;
+ return w;
+}
+function rhs(s,control,core,lock){
+ const x=s[0], axes=s.slice(2,5),S=scaleOf(s),A=field(x,core);
+ const input=inputVector(s,control);
+ const n=lock?.r ? radial(x) : null, level=lock?.z;
+ if(!isFree){
+   const v=slide(mul(input,S*speed),n,level);
+   const axesDot=axes.map(e=>linear(A,v,dot(v,e),-dot(A,e)));
+   return [v,zero(),...axesDot,[-dot(A,v),S]];
+ }
+ const p=lock?slide(s[1].slice(),n,level):s[1];
+ const g=gamma(p), v=mul(p,c*S);
+ const a=mul(input,thrust/c);
+ let dp=add(add(a,A,-c*S),p,dot(p,a)/(g+1)-c*S*dot(A,p));
+ if(n)dp=add(dp,n,-dot(dp,n)-c*S*rr(p)/lock.r);
+ if(level)dp[2]=0;
+ const axesDot=axes.map(e=>linear(p,dp,dot(dp,e)/(1+g),-dot(p,e)/(1+g)));
+ return [v,dp,...axesDot,[-dot(A,v),g*S]];
+}
+const stageAt=(s,d,h)=>s.map((v,i)=>add(v,d[i],h));
+function rk(s,u,h,core,lock){
+ const a=rhs(s,u,core,lock), b=rhs(stageAt(s,a,h/2),u,core,lock);
+ const c=rhs(stageAt(s,b,h/2),u,core,lock),d=rhs(stageAt(s,c,h),u,core,lock);
+ const sample=t=>{
+   const l=t*(1+t*(-1.5+2*t/3)),m=t*t*(1-2*t/3),n=t*t*(2*t/3-.5);
+   return s.map((v,i)=>v.map((x,j)=>x+h*(l*a[i][j]+m*(b[i][j]+c[i][j])+n*d[i][j])));
+ };
+ return {end:sample(1),sample,a,d};
+}
+// Normals point into the forbidden half-space. At an inelastic impact
+// keep beta_parallel, remove beta_normal. Thus U'=(gamma,p_parallel)/m.
+// Parallel transport across the impulse by the rotation-free boost U -> U'.
+// The half-angle vector below acts on the canonical rest-frame axes.
+function impact(s,n){
+ if(!isFree)return;
+ const p=s[1],b=dot(p,n);
+ if(b<=0)return;
+ const m=Math.hypot(1,b),q=mul(add(p,n,-b),1/m);
+ const t=mul(cross(q,n),b/(1+gamma(p)+gamma(q)+m));
+ const a=2/(1+dot(t,t));
+ for(let i=2;i<=4;i++){
+   const u=cross(t,s[i]);s[i]=add(s[i],add(u,cross(t,u)),a);
+ }
+ s[1]=q;
+}
+// Contacts are unilateral. A tangent trajectory can leave a convex post.
+// On the outer wall it needs an inward reaction even with zero thrust.
+const nearSurface=1e-10;
+function support(s,control,core){
+ const x=s[0],z=x[2],r=Math.hypot(x[0],x[1]),gap=nearSurface;
+ const outer=r>=wallR-gap, floor=z<=eps+gap, top=z>=ceiling-gap;
+ const post=pillarVisible && r<=postR+gap && (!openEnd||z<=capZ+gap);
+ if(!(outer||floor||top||post))return null;
+ const n=outer||post&&r>=postR-gap ? radial(x):null;
+ const rim=post&&openEnd&&z>=capZ-gap;
+ // Also resolve contacts that coincide with the beginning of a step.
+ if(isFree){
+   const tol=32*Number.EPSILON*gamma(s[1]);
+   const pr=n?dot(s[1],n):0, pz=s[1][2];
+   if(outer&&pr>tol)impact(s,n);
+   if(post&&n&&pr< -tol&&(!rim||pz<=tol))impact(s,mul(n,-1));
+   if(top&&pz>tol)impact(s,axisZ);
+   if((floor||rim&&(!n||pr<=tol))&&pz< -tol)impact(s,mul(axisZ,-1));
+ }
+ const [v,a]=rhs(s,control,core),p=s[1];
+ const vr=n?dot(v,n):0;
+ const ar=n?dot(a,n)+c*scaleOf(s)*rr(p)/r:0;
+ const held=(vn,an)=>isFree ? vn>=-gap && an>=0 : vn>=0;
+ let radius=0,level=0;
+ if(outer && held(vr,ar))radius=wallR;
+ if(floor && held(-v[2],-a[2]))level=eps;
+ if(top && held(v[2],a[2]))level=ceiling;
+ if(post){
+   if(n && (!rim||v[2]<=gap) && held(-vr,-ar))radius=postR;
+   if(rim && (!n||vr<=gap) && !radius && held(-v[2],-a[2]))level=capZ;
+ }
+ return radius||level?{r:radius,z:level}:null;
+}
+// Solve the first decreasing zero of the signed clearance, using endpoint
+// values and derivatives. A Hermite correction keeps shallow hits accurate.
+function entry(g,e,b,v){
+ if(g>0 && e===0 && v<0)return 1;
+ if(g>=0 && e>=0 && !(b<0&&v>0))return Infinity;
+ const a=e-g-b,D=b*b-4*g*a;
+ if(D<=0)return Infinity;
+ const d=Math.sqrt(D);
+ let t=b<0?2*g/(d-b):-(d+b)/(2*a);
+ if(!(t>0&&t<=1))return Infinity;
+ const j=b+v-2*(e-g),f=j*t*t*(t-1),df=-d+j*t*(3*t-2);
+ const den=df*df-f*(a+j*(3*t-1));
+ if(den)t-=df*f/den;
+ return t>0&&t<=1?t:Infinity;
+}
+const axisZ=[0,0,1];
+function boundaryStep(s,k,h,core,lock){
+ const x=s[0],y=k.end[0],u=k.a[0],v=k.d[0];
+ const r0=rr(x),r1=rr(y),b=2*h*(x[0]*u[0]+x[1]*u[1]),d=2*h*(y[0]*v[0]+y[1]*v[1]);
+ const cyl=(r,sign)=>entry(sign*(r0-r*r),sign*(r1-r*r),sign*b,sign*d);
+ const plane=(z,sign)=>entry(sign*(x[2]-z),sign*(y[2]-z),sign*h*u[2],sign*h*v[2]);
+ let t=1, radius=lock?.r||0, level=lock?.z||0, hitR=0,hitZ=0;
+ function event(f,r,z,nr,nz){
+   if(f>t+1e-12)return;
+   if(f<t-1e-12){radius=lock?.r||0;level=lock?.z||0;hitR=hitZ=0;}
+   t=Math.min(t,f);
+   if(r){radius=r;hitR=nr;}
+   if(z){level=z;hitZ=nz;}
+ }
+ if(!lock?.r){
+   event(cyl(wallR,-1),wallR,0,1,0);
+   if(!pillarVisible||openEnd)event(cyl(1,core?-1:1),1,0,0,0);
+ }
+ if(!lock?.z){
+   event(plane(eps,1),0,eps,0,-1);
+   event(plane(ceiling,-1),0,ceiling,0,1);
+ }
+ if(pillarVisible){
+   if(lock?.r===postR){
+     if(openEnd)event(plane(capZ,-1),0,capZ,0,0);
+   }else if(lock?.z===capZ)event(cyl(postR,-1),postR,0,0,0);
+   else{
+     const side=cyl(postR,1);
+     if(side<=t&&(!openEnd||k.sample(side)[0][2]<=capZ))event(side,postR,0,-1,0);
+     if(openEnd){
+       const lid=plane(capZ,1);
+       if(lid<=t&&rr(k.sample(lid)[0])<postR*postR)event(lid,0,capZ,0,-1);
+     }
+   }
+ }
+ const next=t<1?k.sample(t):k.end;
+ if(radius){
+   const n=radial(next[0]);
+   next[0][0]=radius*n[0];next[0][1]=radius*n[1];
+   if(lock?.r)next[1]=tangent(next[1],n);
+   if(hitR)impact(next,mul(n,hitR));
+ }
+ if(level){
+   next[0][2]=level;
+   if(lock?.z)next[1][2]=0;
+   if(hitZ)impact(next,mul(axisZ,hitZ));
+ }
+ return {next,t};
+}
+function advanceCamera(dt,control){
+ let left=dt, count=0;
+ if(!isFree&&!dot(control,control)){
+   sim[5][1]+=dt*scaleOf(sim);return;
+ }
+ while(left>1e-13){
+   const S=scaleOf(sim), x=sim[0];
+   const v=isFree?mul(sim[1],c*S):mul(inputVector(sim,control),S*speed);
+   const rate=isFree?S*c*gamma(sim[1]):S*speed;
+   const h=Math.min(left,.016,.035/rate,isFree ? .04*c/thrust : Infinity);
+   if(!(h>0)||++count>2048){paused=true;syncMode();announce(tr('当前尺度超过实时推进预算，已暂停。Home 复位','Scale exceeds the real-time step budget. Paused. Home resets the view.'));return dt-left;}
+   const r2=rr(x);
+   const core=Math.abs(r2-1)<1e-14?x[0]*v[0]+x[1]*v[1]<0:r2<1;
+   const lock=support(sim,control,core);
+   const k=rk(sim,control,h,core,lock);
+   const {next,t}=boundaryStep(sim,k,h,core,lock);
+   if(!next.every(a=>a.every(Number.isFinite))){paused=true;syncMode();announce(tr('数值超出浮点范围，已暂停','Floating-point overflow. Paused.'));return dt-left;}
+   sim=orthogonal(next);left-=h*t;dirty=true;
+ }
+}
+// A guided circle is a controlled turn, not a free geodesic. A and dx are
+// collinear, so the transported lab axes do not rotate on their own.
+// S=S0 exp(-k_eff deltaPhi). Invert the exact watch integral with log1p.
+function orbitStart(sign){
+ if(orbit&&orbit.sign===sign){orbit=null;syncMode();return;}
+ const r=Math.sqrt(rr(sim[0]));
+ if(r<1e-7){announce(tr('相机在轴线上，请先离开中心再环绕','Move off the center axis before starting an orbit.'));return;}
+ isFree=false;sim[1]=zero();keys.clear();paused=false;
+ const k=K*weight(sim[0][2])*Math.min(1,r*r);
+ orbit={sign,k,r,phi:0,base:sim[0].slice(),sigma:sim[5][0]};
+ if(innerWidth<=610)hide(1);
+ syncMode();
+}
+function stepOrbit(dt){
+ const o=orbit, s=scaleOf(sim), angleLeft=TAU-o.phi, rate=o.k*o.sign;
+ const need=rate===0?angleLeft:Math.expm1(rate*angleLeft)/rate;
+ const time=need*o.r/(speed*s), done=dt>=time;
+ const delta=done?angleLeft:rate===0?dt*speed*s/o.r:Math.log1p(rate*dt*speed*s/o.r)/rate;
+ o.phi+=delta;
+ const yaw=o.sign*delta;
+ sim[0]=done?o.base.slice():rot(o.base,o.sign*o.phi);
+ for(let i=2;i<5;i++)sim[i]=rot(sim[i],yaw);
+ sim[5][0]=o.sigma-rate*o.phi;
+ sim[5][1]+=o.r*delta/speed;
+ if(done){
+   sim[5][1]+=(dt-time)*scaleOf(sim);
+   orbit=null;syncMode();announce(tr('环绕完成 · 尺度 × ','Orbit complete · scale × ')+fmt(scaleOf(sim)));
+ }
+ dirty=true;
+}
+const keyAxis=(a,b)=>Number(keys.has('Key'+a))-Number(keys.has('Key'+b));
+function controls(){
+ const pinchAxis=pointers.size===2?(span()-pinch)/90:0;
+ const v=[keyAxis('D','A'),keyAxis('R','F'),keyAxis('W','S')+pinchAxis];
+ return Math.hypot(...v)>1?unit(v):v;
+}
+function update(dt){
+ const roll=keyAxis('Q','E');
+ if(roll)look(0,0,roll*dt*1.25);
+ if(paused||dt<=0)return;
+ const u=controls();
+ if(orbit && dot(u,u)){orbit=null;syncMode();}
+ if(orbit){stepOrbit(dt);watch+=dt;}
+ else watch+=advanceCamera(dt,u)??dt;
+}
+// Offline glyph atlas. Only the ink mask is uploaded, in one channel.
+function makeAtlas(gl){
+ const atlas=document.createElement('canvas'); atlas.width=2048;atlas.height=1024;
+ const g=atlas.getContext('2d');
+ g.fillStyle='#000';g.fillRect(0,0,atlas.width,atlas.height);g.textAlign='center';
+ g.fillStyle='#fff';
+ for(let i=0;i<24;i++){
+   const str=(i*15)+'°';
+   g.font='bold 88px Arial, sans-serif';
+   const width=g.measureText(str).width;
+   if(width>233)g.font='bold '+Math.floor(88*233/width)+'px Arial, sans-serif';
+   const m=g.measureText(str);
+   g.fillText(str,i%8*256+128,Math.floor(i/8)*128+64+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+ }
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,atlas);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.generateMipmap(gl.TEXTURE_2D);
+}
+const vert=`#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
+let gl,program,loc;
+function build(source){
+ const p=gl.createProgram();
+ for(const [kind,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,source]]){
+   const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
+   gl.attachShader(p,s);gl.deleteShader(s);
+ }
+ gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){
+   throw new Error(gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join('\n')+gl.getProgramInfoLog(p));
+ }
+ return p;
+}
+function bind(p){
+ gl.useProgram(p);
+ loc=Object.fromEntries(['size','eye','basis','focal','quality','labels','pillar','clocks','momentum','roomTime','invC','freqScale','spacelike','openEnd'].map(n=>[n,gl.getUniformLocation(p,n)]));
+}
+// Sources are at rest in the room. One body second spans S metric seconds.
+function frequencyScale(){
+ return spacelike || !$('shift').checked ? 0 : $('clockShift').checked ? scaleOf(sim) : 1;
+}
+function centerRatio(p,g,S){
+ const n=sim[4], b=dot(p,n), side=cross(p,n);
+ return S*(b>0 ? (g+b)/(1+dot(side,side)) : 1/(g-b));
+}
+function draw(w,h){
+ gl.viewport(0,0,w,h);gl.uniform2f(loc.size,w,h);
+ gl.uniform3fv(loc.eye,sim[0]);gl.uniformMatrix3fv(loc.basis,false,sim.slice(2,5).flat());
+ gl.uniform3fv(loc.momentum,sim[1]);gl.uniform1f(loc.roomTime,sim[5][1]%60);
+ gl.uniform1f(loc.invC,1/c);gl.uniform1i(loc.spacelike,spacelike);gl.uniform1i(loc.openEnd,openEnd);
+ const factor=frequencyScale();
+ // Skip color conversion altogether for an unshifted rest frame.
+ gl.uniform1f(loc.freqScale,factor===1 && dot(sim[1],sim[1])===0 ? 0 : factor);
+ gl.uniform1i(loc.clocks,$('clocks').checked);
+ gl.uniform1f(loc.focal,Math.tan(Number($('fov').value)*Math.PI/360)*h/w);
+ gl.uniform1f(loc.quality,Number($('quality').value));gl.uniform1i(loc.labels,$('labels').checked);
+ gl.uniform1i(loc.pillar,pillarVisible);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function render(moving){
+ const select=$('scale').value, pix=innerWidth*innerHeight;
+ const auto=Math.min(devicePixelRatio,Math.sqrt((moving?1750000:4300000)/pix));
+ const scale=Math.min(select==='auto'?auto:Number(select),8192/Math.max(innerWidth,innerHeight));
+ const w=Math.max(1,Math.round(innerWidth*scale)),h=Math.max(1,Math.round(innerHeight*scale));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ draw(w,h);
+}
+
+function fmt(x,d=3){return x!==0&&(Math.abs(x)<.001||Math.abs(x)>99999)?x.toExponential(2):x.toFixed(d);}
+const readouts=[...document.querySelectorAll('[data-read]')].map(el=>[el,$(el.dataset.read)]);
+function diagnostics(fps){
+ const [x,y,z]=sim[0],r=Math.hypot(x,y), phi=(Math.atan2(y,x)/TAU+1)%1;
+ const p=sim[1],g=gamma(p),beta=Math.hypot(...p)/g,S=scaleOf(sim);
+ const factor=frequencyScale(),D=centerRatio(p,g,factor);
+ $('freq').textContent=spacelike?'—':!factor?tr('已关','Off'):(D>1.00005?tr('蓝移  ','Blueshift  '):D<.99995?tr('红移  ','Redshift  '):'')+'× '+fmt(D,4);
+ $('hudS').textContent='× '+fmt(S,4);
+ $('hudRate').textContent=tr('正绕 × ','Positive × ')+fmt(Math.exp(-Math.LN2*weight(z)*Math.min(1,r*r)));
+ $('watch').textContent=fmt(watch,2)+' s';
+ $('world').textContent=fmt(sim[5][1],2)+' s';
+ $('timeRate').textContent='dt/dτ '+fmt(S*g);
+ $('watchRate').textContent=fmt(S*(isFree?c*Math.hypot(...p):speed),2)+tr(' m / 随身秒',' m / clock s');
+ $('hudPos').textContent='r '+r.toFixed(2)+'　z '+z.toFixed(2)+' m';
+ $('hudAngle').textContent=r<1e-9?tr('中心轴','Axis'):'φ '+(360*phi).toFixed(1)+'°';
+ $('hudVelocity').textContent='β '+beta.toFixed(4);
+ $('hudFrame').textContent='γ '+fmt(g,4);
+ $('hudFps').textContent=fps.toFixed(1)+' fps';
+ $('hudRes').textContent=canvas.width+' × '+canvas.height;
+ if(orbit)$('orbitNote').textContent=(orbit.sign>0?tr('正向','Positive'):tr('反向','Negative'))+' '+(orbit.phi*180/Math.PI).toFixed(1)+tr('° / 360°　按 X 停止','° / 360°　X to stop');
+ $('readRes').textContent=$('saveRes').textContent=$('hudRes').textContent;
+ if(!$('observe').hidden)for(const [out,source] of readouts)out.textContent=source.textContent;
+}
+let last=0,since=0,frames=0,lastChange=-1e4,fps=0;
+function loop(now){
+ const dt=last?(now-last)*.001:0;last=now;
+ update(dt);
+ if(dirty)lastChange=now;
+ if(!paused||dirty){
+   render(now-lastChange<160);
+   frames++;
+   const measured=now-since>=450;
+   if(measured){fps=frames*1000/(now-since);since=now;frames=0;}
+   if(dirty||measured||frames%5===0)diagnostics(paused?0:fps);
+   dirty=false;
+ }
+ requestAnimationFrame(loop);
+}
+function syncAngle(){$('fovValue').value=$('fov').value;dirty=true;}
+function syncPower(){
+ const v=isFree?thrust:speed;
+ $('powerLabel').textContent=isFree?tr('加速度 / (m/s²)','Accel. / (m/s²)'):tr('移动速度 / (m/s)','Speed / (m/s)');
+ $('powerValue').value=v.toFixed(1);
+ $('power').value=v*10;
+}
+
+function setPower(v){
+ if(isFree)thrust=v;else speed=v;syncPower();
+}
+function power(k){setPower(Math.max(.1,Math.min(15,(isFree?thrust:speed)*k)));}
+let timer;
+function announce(message){
+ clearTimeout(timer);$('toast').textContent=message;$('toast').style.opacity=message?'1':'0';
+ timer=setTimeout(()=>$('toast').style.opacity='0',2300);
+}
+function active(id,val){
+ $(id).classList.toggle('active',val);$(id).setAttribute('aria-pressed',String(val));
+}
+function syncMode(){
+ $('liveText').textContent=(paused?tr('暂停','Pause'):orbit?tr('环绕中','Orbiting'):isFree?tr('自由飞行','Free flight'):tr('静态观者','Static observer'))+' · '+(spacelike?tr('纯类空','Spacelike'):tr('零测地线','Null geodesics'));
+ active('still',!isFree);active('fly',isFree);active('nullRay',!spacelike);active('spaceRay',spacelike);
+ active('plus',orbit?.sign===1);active('minus',orbit?.sign===-1);
+ $('modeDesc').textContent=isFree?tr('松键沿类时测地线飞行。斜撞时滑行，X 回到静态。','Coast on a timelike geodesic. X returns to static.'):tr('松键即停。体尺减半时，每随身秒走过的距离减半。','Release to stop. Travel per clock second scales with S.');
+ $('shift').disabled=spacelike;
+ $('clockShift').disabled=spacelike||!$('shift').checked;
+ $('rayNote').textContent=spacelike?tr('相机系同时。静态时各钟同步，尺度场可使轨迹弯曲。','Simultaneous in the camera frame. Paths may curve.'):tr('追踪过去光锥。光线走直线，远处的钟看起来更早。','Light travels straight. Distant clocks appear earlier.');
+ $('orbitNote').textContent=orbit?tr('正在环绕 · X 停止','Orbiting · X to stop'):tr('等高侧移，镜头随圆周转动。按 X 可中止。','Orbit at fixed height with the camera turning. X to stop.');
+ $('subtitle').textContent=openEnd?tr('0–8 m 正绕一圈 × ½　12 m 以上不缩放','Positive turn × ½ at 0–8 m. No scaling above 12 m.'):tr('柱外正绕一圈 × ½　反绕一圈 × 2','Outside the column, positive × ½, negative × 2.');
+ $('pause').textContent=paused?tr('继续','Resume'):tr('暂停','Pause');
+ syncPower();dirty=true;
+}
+function setRay(space){spacelike=space;syncMode();}
+function setMode(free){
+ if(free===isFree&&!orbit)return;
+ orbit=null;isFree=free;sim[1]=zero();syncMode();
+}
+function togglePause(){paused=!paused;since=performance.now();frames=0;last=0;syncMode();}
+let stage=innerWidth<=610?1:0;
+function hide(n){
+ stage=n%3;
+ document.body.classList.toggle('hidePanels',stage===1);
+ document.body.classList.toggle('hideAll',stage===2);
+}
+hide(stage);
+const localized=[...document.querySelectorAll('[data-en]')].map(el=>[el,el.textContent]);
+const accessible=[...document.querySelectorAll('[data-en-label]')].map(el=>[el,el.getAttribute('aria-label')]);
+function setLanguage(){
+ english=$('language').value==='en';
+ document.documentElement.lang=$('language').value;
+ document.title=tr('Weyl 尺度柱 · 3+1D','Weyl column · 3+1D');
+ for(const [el,zh] of localized)el.textContent=tr(zh,el.dataset.en);
+ for(const [el,zh] of accessible)el.setAttribute('aria-label',tr(zh,el.dataset.enLabel));
+ announce('');syncMode();
+}
+$('language').onchange=setLanguage;
+const tabs=[...$('tabs').children];
+function choosePage(tab){
+ for(const other of tabs){
+   other.setAttribute('aria-pressed',other===tab);
+   $(other.dataset.page).hidden=other!==tab;
+ }
+ $('pages').scrollTop=0;
+ diagnostics(paused?0:fps);
+}
+for(const tab of tabs)tab.onclick=()=>choosePage(tab);
+$('scenePreset').onchange=e=>shot(+e.target.value);
+$('reset').onclick=()=>{
+ speed=3.6;thrust=4;c=1;
+ spacelike=false;openEnd=false;pillarVisible=true;
+ $('shape').value='full';$('light').value=c;
+ $('scale').value='1';$('quality').value='1';
+ for(const id of ['pillar','clocks','shift','clockShift','labels','aim'])$(id).checked=true;
+ $('crosshair').hidden=false;
+ shot(0);
+};
+function bindNumber(id,apply,sync){
+ const field=$(id);
+ field.onchange=()=>{
+   const v=field.valueAsNumber;
+   if(Number.isFinite(v))apply(Math.min(+field.max,Math.max(+field.min,v)));
+   sync();
+ };
+ field.onkeydown=e=>{
+   if(e.key==='Enter')field.blur();
+   if(e.key==='Escape'){sync();field.blur();}
+ };
+}
+bindNumber('fovValue',v=>{$('fov').value=Math.round(v);},syncAngle);
+bindNumber('powerValue',v=>setPower(Math.round(v*10)/10),syncPower);
+$('save').onclick=()=>{
+ // Read the WebGL buffer immediately after drawing, even when paused.
+ draw(canvas.width,canvas.height);
+ canvas.toBlob(blob=>{
+   if(!blob){announce(tr('图像导出失败','Image export failed'));return;}
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   a.href=url;a.download='Weyl-3+1D'+'.png';
+   a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+ },'image/png');
+};
+
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>shot(+b.dataset.view);
+$('still').onclick=()=>setMode(false);$('fly').onclick=()=>setMode(true);
+$('nullRay').onclick=()=>setRay(false);$('spaceRay').onclick=()=>setRay(true);
+$('pause').onclick=togglePause;
+$('hide').onclick=()=>hide(stage+1);$('show').onclick=()=>hide(0);
+$('power').oninput=e=>setPower(+e.target.value/10);
+$('shift').onchange=$('clockShift').onchange=syncMode;
+$('light').onchange=e=>{
+ const val=e.target.valueAsNumber;
+ if(val>=1&&val<=100)c=val;
+ e.target.value=c;dirty=true;
+};
+$('plus').onclick=()=>orbitStart(1);
+$('minus').onclick=()=>orbitStart(-1);
+function setPillar(visible){
+ pillarVisible=visible;
+ $('pillar').checked=visible;
+ dirty=true;
+ if(!visible)return;
+ const [x,y,z]=sim[0], r=Math.hypot(x,y);
+ const dr=1+eps-r, dz=height()+eps-z;
+ if(dr<=0||dz<=0)return;
+ if(openEnd&&dz<dr)sim[0][2]=height()+eps+1e-8;
+ else{
+   const radius=1+eps+1e-8;
+   sim[0]=r?[x*radius/r,y*radius/r,z]:[radius,0,z];
+ }
+ setMode(false);announce(tr('已恢复中心柱，相机移至最近的柱外位置','Column restored. Camera moved to the nearest clear point.'));
+}
+$('shape').onchange=()=>{
+ orbit=null;openEnd=$('shape').value==='open';setPillar(pillarVisible);syncMode();
+};
+$('pillar').onchange=()=>setPillar($('pillar').checked);
+$('aim').onchange=()=>$('crosshair').hidden=!$('aim').checked;
+$('home').onclick=()=>shot(0);$('brake').onclick=()=>setMode(false);
+$('full').onclick=async()=>{
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
+ catch{announce(tr('当前窗口不支持全屏，请用 F11','Fullscreen unavailable. Try F11.'));}
+};
+
+$('fov').oninput=syncAngle;
+for(const id of ['labels','scale','quality','clocks'])$(id).onchange=()=>dirty=true;
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ const c=e.code;
+ if(c==='Escape'){hide(0);canvas.focus({preventScroll:true});return;}
+ if(e.target.type==='number'&&!/^Key[WASDRFQEGVCHXB]$/.test(c)){if(c==='Enter')canvas.focus({preventScroll:true});return;}
+ if(e.target.matches('select,input')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Home','End'].includes(c))return;
+ if(['KeyW','KeyA','KeyS','KeyD','KeyR','KeyF','KeyQ','KeyE'].includes(c)){
+   keys.add(c);e.preventDefault();return;
+ }
+ if(!['Home','KeyG','KeyB','KeyC','KeyV','KeyH','KeyX','Space','Equal','Minus'].includes(c)&&!/^Digit[1-5]$/.test(c))return;
+ e.preventDefault();if(e.repeat)return;
+ if(c==='KeyG')setRay(!spacelike);
+ if(c==='KeyB'&&!spacelike)$('shift').click();
+ if(c==='KeyC')setPillar(!pillarVisible);
+ if(c==='KeyV')setMode(!isFree);
+ if(c==='KeyH')hide(stage+1);
+ if(c==='Home')shot(0);
+ if(c==='KeyX')$('brake').click();
+ if(c==='Space')togglePause();
+ if(c==='Equal'||c==='Minus')power(c==='Equal'?1.25:.8);
+ if(c.startsWith('Digit'))shot(+c[5]-1);
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+function clearInput(){keys.clear();pointers.clear();last=0;frames=0;since=performance.now();}
+addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
+addEventListener('resize',()=>dirty=true);
+const span=()=>Math.hypot(...add(...pointers.values(),-1));
+canvas.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2)pinch=span();
+});
+canvas.addEventListener('pointermove',e=>{
+ const p=pointers.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p[0],dy=e.clientY-p[1];pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ const gain=Number($('fov').value)*Math.PI/(180*innerWidth)*1.6;
+ if(pointers.size===1)look(dx*gain,-dy*gain);
+
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{pointers.delete(e.pointerId);if(pointers.size===2)pinch=span();});
+canvas.addEventListener('wheel',e=>{e.preventDefault();power(Math.exp(-e.deltaY*.0016));},{passive:false});
+function fail(message){$('fail').textContent=message;$('fail').hidden=false;}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(tr('GPU 上下文丢失，等待浏览器恢复。','GPU context lost. Waiting for the browser to restore it.'));});
+canvas.addEventListener('webglcontextrestored',()=>location.reload());
+try{
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'});
+ if(!gl)throw new Error(tr('需要 WebGL 2。请在启用硬件加速的 Chrome 或 Edge 中打开。','WebGL 2 is required. Enable hardware acceleration in Chrome or Edge.'));
+ program=build($('ray').textContent);bind(program);makeAtlas(gl);
+ shot(0);setLanguage();since=performance.now();requestAnimationFrame(loop);
+}catch(err){fail(String(err));console.error(err);}
+</script>
+</body>
+</html>
