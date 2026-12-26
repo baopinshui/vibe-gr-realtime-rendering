@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0f0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0f0f'/%3E%3Cpath d='M5 25L17 7M15 25L27 7' stroke='%2356ffff' stroke-width='3'/%3E%3C/svg%3E">
 <title>随手vibe的广相实时渲染</title>
-<meta name="description" content="Baopinsui 的实时渲染作品目录。在浏览器中探索 4π 房间、Weyl 尺度柱和 8∶1 平移捷径。">
+<meta name="description" content="三个实时测地线模型，分别展示轴对称空间的曲率过渡、Weyl 几何中的尺度输运和水平尺度随高度变化的平移对称时空。">
 <style>
 :root{color-scheme:dark;--bg:#070808;--panel:#0c0f0f;--line:#ffffff26;--teal:#56ffff;--muted:#b9c0c0;--mono:Consolas,"Microsoft YaHei UI",monospace}
 *{box-sizing:border-box}
@@ -34,7 +35,7 @@ h1::before{content:"//";font:italic bold 22px var(--mono);letter-spacing:0;color
 h2{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:clamp(18px,1.48vw,22px);font-weight:600;letter-spacing:.03em;line-height:1.45;margin:0}
 h2 svg{flex:none;color:var(--teal)}
 .work:hover h2,.work:focus-visible h2{color:var(--teal)}
-p{margin:10px 0 20px;color:#c2caca;font-size:14px;line-height:1.85;text-wrap:pretty}
+p{margin:10px 0 20px;color:#c2caca;font-size:14px;line-height:1.85;text-wrap:balance}
 .keys{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--muted)}
 .keys span{display:flex;align-items:center;gap:8px}
 kbd{font:13px/1.5 var(--mono);color:var(--teal);min-width:21px;text-align:center;border:1px solid #ffffff30;border-radius:2px;background:#ffffff08}
@@ -96,7 +97,7 @@ kbd{font:13px/1.5 var(--mono);color:var(--teal);min-width:21px;text-align:center
    <img src="./previews/4pi-room.webp" width="1200" height="800" alt="">
    <div class="info">
     <h2 id="room"><span data-en="4π Room">4π 房间</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12H21M14 5L21 12L14 19"/></svg></h2>
-    <p data-en="One turn spans 720° on the floor and 360° on the ceiling. Hide the column to pass through the center.">绕柱一周，地面展开 720°，顶面展开 360°。隐藏中心柱后，可以穿过房间中心。</p>
+    <p data-en="Each lower horizontal slice joins a disk of constant negative Gaussian curvature to a flat annulus with a total angle of 4π. With height, the disk curvature rises to zero and the angle falls to 2π.">下层水平截面由恒负曲率圆盘和展开角为 4π 的平直外环拼接而成。随高度增加，圆盘的高斯曲率升至零，外环展开角减至 2π。</p>
     <div class="keys">
      <span><kbd>2</kbd><span data-en="Floor">俯看地面</span></span>
      <span><kbd>3</kbd><span data-en="Ceiling">仰看顶面</span></span>
@@ -108,7 +109,7 @@ kbd{font:13px/1.5 var(--mono);color:var(--teal);min-width:21px;text-align:center
    <img src="./previews/weyl.webp" width="1200" height="800" alt="">
    <div class="info">
     <h2 id="weyl"><span data-en="Weyl Column">Weyl 尺度柱</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12H21M14 5L21 12L14 19"/></svg></h2>
-    <p data-en="A positive turn halves your scale. A negative turn doubles it. Compare your clock with the clocks in the room.">正绕一圈，自身尺度减半。反绕一圈，尺度加倍。对照随身钟和房间钟，观察走时变化。</p>
+    <p data-en="A Weyl connection on Minkowski spacetime preserves light cones. Rod and clock scales depend on the path. With axial translation symmetry, an exterior loop of winding number n scales both by 2⁻ⁿ.">闵氏时空上的 Weyl 联络保持光锥，尺与钟的尺度取决于输运路径。轴向平移对称时，柱外绕数为 n 的闭路对应尺度倍率 2⁻ⁿ。</p>
     <div class="keys">
      <span><kbd>G</kbd><span data-en="Ray type">切换测地线</span></span>
      <span><kbd>B</kbd><span data-en="Frequency shift">频移着色</span></span>
@@ -119,7 +120,7 @@ kbd{font:13px/1.5 var(--mono);color:var(--teal);min-width:21px;text-align:center
    <img src="./previews/shortcut.webp" width="1200" height="800" alt="">
    <div class="info">
     <h2 id="shortcut"><span data-en="8∶1 Spatial Shortcut">平移捷径 · 8∶1</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12H21M14 5L21 12L14 19"/></svg></h2>
-    <p data-en="The two gates are 80 m apart in the upper world. Descend at A and travel just 10 m horizontally to reach B below.">两扇门在主世界相距 80 米。从 A 门下降到下界，只需水平前进 10 米就能抵达 B 门下方。</p>
+    <p data-en="Horizontal translations preserve the metric. The scale factor a(z) falls smoothly from 1 above to 1/8 below. Static clocks run at the same rate. Downward rays from above turn back at angles greater than 7.18° from vertical.">时空具有水平平移对称性。水平尺度因子 a(z) 自上而下由 1 平滑降至 1/8，各层静止钟同速。从上层向下入射的光线在入射角超过 7.18° 时折返。</p>
     <div class="keys">
      <span><kbd>T</kbd><span data-en="Run demo">穿越演示</span></span>
      <span><kbd>M</kbd><span data-en="Reset distance">里程清零</span></span>
