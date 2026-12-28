@@ -2,7 +2,7 @@
 
 [打开作品目录](https://baopinshui.github.io/vibe-gr-realtime-rendering/)
 
-三个演示均使用 WebGL 2，可独立下载 HTML 文件离线运行。
+各演示均使用 WebGL 2，可独立下载 HTML 文件离线运行。
 
 ## [4π 房间（非 2π 柱）](https://baopinshui.github.io/vibe-gr-realtime-rendering/4pi-room/)
 
@@ -27,6 +27,14 @@
 光线与竖直方向的夹角 $\theta$ 满足 $a(z)\sin \theta$ 守恒。从上层向下传播时，入射角超过 $\arcsin(1/8)\approx 7.18^\circ$ 的光线会在过渡层折返。
 
 [单文件源码](./shortcut/index.html) · **T** 穿越演示 · **M** 里程清零 · **G** 切换上层地面
+
+## [类 Casimir 虫洞](https://baopinshui.github.io/vibe-gr-realtime-rendering/casimir/)
+
+静态球对称虫洞的喉部连接两个渐近平坦区域。取喉部半径 $r_0=1$、光速 $c=1$，面积半径为 $r=1+(1+q)\sinh^2(u/2)$，其中 $q=1/\omega>-1$。度规为 $ds^2=-N^2dt^2+r^2(du^2+d\Omega^2)$。静止钟的钟速满足 $N^2=(1+q/r)^{1-1/q}$，在 $q=0$ 时取连续极限 $N^2=e^{-1/r}$。
+
+当 $-1<q<-1/3$ 时，喉部是稳定光子球，两侧在 $r=(1-3q)/2$ 处各有一个不稳定光子球，部分光线被囚禁在两者之间。随着 $q$ 增至 $-1/3$，三个光子球在喉部合并。此后 $q>-1/3$ 时，只剩喉部的一个不稳定光子球。
+
+[单文件源码](./casimir/index.html) · **T** 自动穿越 · **I** 显隐嵌入图 · **G** 切换零测地线与空间截面
 
 ## 通用操作
 

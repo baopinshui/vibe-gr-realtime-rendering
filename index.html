@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c0f0f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0f0f'/%3E%3Cpath d='M5 25L17 7M15 25L27 7' stroke='%2356ffff' stroke-width='3'/%3E%3C/svg%3E">
 <title>随手vibe的广相实时渲染</title>
-<meta name="description" content="三个实时测地线模型，分别展示轴对称空间的曲率过渡、Weyl 几何中的尺度输运和水平尺度随高度变化的平移对称时空。">
+<meta name="description" content="实时测地线渲染作品目录，涵盖轴对称空间的曲率过渡、Weyl 几何中的尺度输运、平移对称时空的水平尺度变化和类 Casimir 虫洞的光子球稳定性。">
 <style>
 :root{color-scheme:dark;--bg:#070808;--panel:#0c0f0f;--line:#ffffff26;--teal:#56ffff;--muted:#b9c0c0;--mono:Consolas,"Microsoft YaHei UI",monospace}
 *{box-sizing:border-box}
@@ -27,7 +27,7 @@ h1{font-size:23px;font-weight:500;letter-spacing:.1em;margin:0}
 h1::before{content:"//";font:italic bold 22px var(--mono);letter-spacing:0;color:var(--teal);margin-right:12px}
 .rule{flex:1;height:1px;background:var(--line)}
 .requirement{color:var(--muted);font-size:13px}
-.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.55vw,24px)}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.55vw,24px)}
 .work{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
 .work:hover,.work:focus-visible{border-color:var(--teal)}
 .work img{width:100%;height:auto;display:block;border-bottom:1px solid var(--line)}
@@ -36,9 +36,16 @@ h2{display:flex;align-items:center;justify-content:space-between;gap:12px;font-s
 h2 svg{flex:none;color:var(--teal)}
 .work:hover h2,.work:focus-visible h2{color:var(--teal)}
 p{margin:10px 0 20px;color:#c2caca;font-size:14px;line-height:1.85;text-wrap:balance}
-.keys{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--muted)}
-.keys span{display:flex;align-items:center;gap:8px}
+.keys{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--muted)}
+.keys span{display:flex;align-items:center;gap:6px}
+@media(min-width:1241px){
+ html:lang(en) h2{font-size:min(1.3vw,19px);letter-spacing:0;gap:6px}
+}
 kbd{font:13px/1.5 var(--mono);color:var(--teal);min-width:21px;text-align:center;border:1px solid #ffffff30;border-radius:2px;background:#ffffff08}
+@media(max-width:1240px){
+ main{max-width:960px}
+ .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:1050px){
  main{width:95%;margin-top:36px}
  .keys{gap:6px 12px}
@@ -99,9 +106,9 @@ kbd{font:13px/1.5 var(--mono);color:var(--teal);min-width:21px;text-align:center
     <h2 id="room"><span data-en="4π Room">4π 房间</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12H21M14 5L21 12L14 19"/></svg></h2>
     <p data-en="Each lower horizontal slice joins a disk of constant negative Gaussian curvature to a flat annulus with a total angle of 4π. With height, the disk curvature rises to zero and the angle falls to 2π.">下层水平截面由恒负曲率圆盘和展开角为 4π 的平直外环拼接而成。随高度增加，圆盘的高斯曲率升至零，外环展开角减至 2π。</p>
     <div class="keys">
-     <span><kbd>2</kbd><span data-en="Floor">俯看地面</span></span>
-     <span><kbd>3</kbd><span data-en="Ceiling">仰看顶面</span></span>
-     <span><kbd>C</kbd><span data-en="Column">显隐中心柱</span></span>
+     <span><kbd>2</kbd><span data-en="Floor">地面</span></span>
+     <span><kbd>3</kbd><span data-en="Ceiling">顶面</span></span>
+     <span><kbd>C</kbd><span data-en="Column">中心柱</span></span>
     </div>
    </div>
   </a>
@@ -124,6 +131,17 @@ kbd{font:13px/1.5 var(--mono);color:var(--teal);min-width:21px;text-align:center
     <div class="keys">
      <span><kbd>T</kbd><span data-en="Run demo">穿越演示</span></span>
      <span><kbd>M</kbd><span data-en="Reset distance">里程清零</span></span>
+    </div>
+   </div>
+  </a>
+  <a class="work" href="./casimir/" aria-labelledby="casimir">
+   <img src="./previews/casimir.webp" width="1200" height="800" alt="">
+   <div class="info">
+    <h2 id="casimir"><span data-en="Casimir-like Wormhole">类 Casimir 虫洞</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12H21M14 5L21 12L14 19"/></svg></h2>
+    <p data-en="This static, spherically symmetric wormhole connects two asymptotically flat regions. For q &lt; −1/3, a stable photon sphere at the throat lies between two unstable ones. At q = −1/3, all three merge.">静态球对称虫洞连接两个渐近平坦区域。q &lt; −1/3 时，喉部是稳定光子球，两侧各有一个不稳定光子球。q 增至 −1/3 时，三个光子球在喉部合并。</p>
+    <div class="keys">
+     <span><kbd>T</kbd><span data-en="Transit">自动穿越</span></span>
+     <span><kbd>I</kbd><span data-en="Embedding">嵌入图</span></span>
     </div>
    </div>
   </a>
